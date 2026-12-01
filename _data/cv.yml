@@ -82,11 +82,11 @@ sections:
         title: "MatReplace: A Reference-Free Benchmark for Material Replacement in Interior Scenes."
         url: https://arxiv.org/abs/2608.24107
         authors: Mingzhe Du, Thong Thanh Nguyen, Cong-Duy T Nguyen, See-Kiong Ng, Anh Tuan Luu.
-      - venue: ICSE’26 MR
+      - venue: ICSE’27 MR
         title: "Mastermind: Strategy-Level Learning for Repository-Scale Vulnerability Reproduction."
         url: https://arxiv.org/abs/2607.01764
         authors: Mingzhe Du, Luu Anh Tuan, Dong Huang, Renyang Liu, Tianyi Wu, Zhijiang Guo, See-Kiong Ng.
-      - venue: TOSEM’26 MR
+      - venue: TOSEM’27 MR
         title: "Pareto-Gated Credit Assignment for Unit-Test Generation with Reinforcement Learning."
         url: https://arxiv.org/abs/2608.24473
         authors: Dong Huang, Mark Harman, Jie M. Zhang, Zhijiang Guo, See-Kiong Ng, Mingzhe Du†.
