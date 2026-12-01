@@ -78,6 +78,10 @@ sections:
         title: "Mercury: A Code Efficiency Benchmark for Code Large Language Models."
         url: https://proceedings.neurips.cc/paper_files/paper/2024/hash/1df1df43b58845650b8dada00fca9772-Abstract-Datasets_and_Benchmarks_Track.html
         authors: Mingzhe Du, Luu Anh Tuan, Bin Ji, Qian Liu, See-Kiong Ng
+      - venue: AAAI’27
+        title: "MatReplace: A Reference-Free Benchmark for Material Replacement in Interior Scenes."
+        url: https://arxiv.org/abs/2608.24107
+        authors: Mingzhe Du, Thong Thanh Nguyen, Cong-Duy T Nguyen, See-Kiong Ng, Anh Tuan Luu.
       - venue: ICSE’26 MR
         title: "Mastermind: Strategy-Level Learning for Repository-Scale Vulnerability Reproduction."
         url: https://arxiv.org/abs/2607.01764
@@ -86,6 +90,15 @@ sections:
         title: "Pareto-Gated Credit Assignment for Unit-Test Generation with Reinforcement Learning."
         url: https://arxiv.org/abs/2608.24473
         authors: Dong Huang, Mark Harman, Jie M. Zhang, Zhijiang Guo, See-Kiong Ng, Mingzhe Du†.
+      - venue: TOSEM’26
+        title: "Benchmarking LLMs for Unit Test Generation from Real-World Functions."
+        url: https://arxiv.org/abs/2508.00408
+        authors: Dong Huang, Jie M. Zhang, Mark Harman, Qianru Zhang, Mingzhe Du†, See-Kiong Ng.
+      - venue: CIKM’26
+        title: "Paper Espresso: From Paper Overload to Research Insight."
+        note: Oral and Best Paper Nomination
+        url: https://arxiv.org/abs/2604.04562
+        authors: Mingzhe Du, Luu Anh Tuan, Dong Huang, See-Kiong Ng.
       - venue: Preprint
         title: "PortBench: Measuring the Gap Between Correctness and Speed in CPU-to-GPU Code Generation."
         url: /assets/pdf/portbench.pdf
@@ -110,19 +123,19 @@ sections:
         title: "SWE-Perf: Can Language Models Optimize Code Performance on Real-World Repositories?"
         url: https://arxiv.org/abs/2507.12415
         authors: Xinyi He, Qian Liu, Mingzhe Du, Lin Yan, Zhijie Fan, Yiming Huang, Zejian Yuan, Zejun Ma.
-      - venue: ICML’26 DL4C
-        title: "Nexus: Execution-Grounded Multi-Agent Test Oracle Synthesis."
-        url: https://arxiv.org/abs/2510.26423
-        authors: Dong Huang, Mingzhe Du†, Jie M. Zhang, Zheng Lin, Meng Luo, Qianru Zhang, See-Kiong Ng.
       - venue: ACL’26
         title: "Semantics-Aligned, Curriculum-Driven, and Reasoning-Enhanced Vulnerability Repair Framework."
         note: Oral and Best Paper Nomination
         url: https://arxiv.org/abs/2510.01002
         authors: Chengran Yang, Ting Zhang, Jinfeng Jiang, Xin Zhou, Haoye Tian, Mingzhe Du, Jieke Shi, Junkai Chen, Yikun Li, Eng Lieh Ouh, Lwin Khin Shar, David Lo.
-      - venue: TOSEM’26
-        title: "Benchmarking LLMs for Unit Test Generation from Real-World Functions."
-        url: https://arxiv.org/abs/2508.00408
-        authors: Dong Huang, Jie M. Zhang, Mark Harman, Qianru Zhang, Mingzhe Du†, See-Kiong Ng.
+      - venue: ICML’26 DL4C
+        title: "Nexus: Execution-Grounded Multi-Agent Test Oracle Synthesis."
+        url: https://arxiv.org/abs/2510.26423
+        authors: Dong Huang, Mingzhe Du†, Jie M. Zhang, Zheng Lin, Meng Luo, Qianru Zhang, See-Kiong Ng.
+      - venue: AMIYA’26
+        title: "Improving Arabic Dialectness in LLMs with Reinforcement Learning."
+        url: https://aclanthology.org/2026.vardial-1.30/
+        authors: Sujatha Das Gollapalli, Mouad Hakam, Mingzhe Du, See-Kiong Ng, Mohammed Hamzeh.
       - venue: NeurIPS’25
         title: "EffiBench-X: A Multi-Language Benchmark for Measuring Efficiency of LLM-Generated Code."
         url: https://arxiv.org/abs/2505.13004
@@ -131,27 +144,14 @@ sections:
         title: "Measuring the Influence of Incorrect Code on Test Generation."
         url: https://arxiv.org/abs/2409.09464
         authors: Dong Huang, Jie M. Zhang, Mark Harman, Mingzhe Du†, and Heming Cui.
-      - venue: AMIYA’26
-        title: "Improving Arabic Dialectness in LLMs with Reinforcement Learning."
-        url: https://aclanthology.org/2026.vardial-1.30/
-        authors: Sujatha Das Gollapalli, Mouad Hakam, Mingzhe Du, See-Kiong Ng, Mohammed Hamzeh.
       - venue: NeurIPS’25
         title: "Guardreasoner-VL: Safeguarding VLMs via Reinforced Reasoning."
         url: https://arxiv.org/abs/2505.11049
         authors: Yue Liu, Shengfang Zhai, Mingzhe Du, Yulin Chen, Tri Cao, Hongcheng Gao, Cheng Wang, Xinfeng Li, Kun Wang, Junfeng Fang, Jiaheng Zhang, Bryan Hooi.
-      - venue: AAAI’27
-        title: "MatReplace: A Reference-Free Benchmark for Material Replacement in Interior Scenes."
-        url: https://arxiv.org/abs/2608.24107
-        authors: Mingzhe Du, Thong Thanh Nguyen, Cong-Duy T Nguyen, See-Kiong Ng, Anh Tuan Luu.
       - venue: Preprint
         title: "Lost in Translation, Not in Confidence: Benchmarking and Calibrating Multilingual Decision Models."
         url: https://arxiv.org/abs/2611.33307
         authors: Mingzhe Du, Thong Thanh Nguyen, Cong-Duy T Nguyen, See-Kiong Ng, Anh Tuan Luu.
-      - venue: CIKM’26
-        title: "Paper Espresso: From Paper Overload to Research Insight."
-        note: Oral and Best Paper Nomination
-        url: https://arxiv.org/abs/2604.04562
-        authors: Mingzhe Du, Luu Anh Tuan, Dong Huang, See-Kiong Ng.
       - venue: EACL’26
         title: "Pro-QuEST: Prompt-chaining Quiz Engine for testing Specialized Technical Product Knowledge."
         url: https://aclanthology.org/2026.eacl-demo.4/
