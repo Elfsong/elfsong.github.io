@@ -175,15 +175,15 @@
     return Math.max(1, Math.round((km * 1.3 * 1000) / 80)); // streets run about 1.3x the straight line
   }
 
-  // How you would get there: on foot within ten minutes, by bus or MRT, by taxi, or not today.
+  // How you would get there: on foot within ten minutes, by bus or MRT, by taxi, or further than that.
   var WALK_MIN = 10;
-  var TRANSIT_KM = 6;
-  var TAXI_KM = 40;
+  var TRANSIT_KM = 3;
+  var TAXI_KM = 10;
   var BANDS = [
     { id: "walk", label: "Within a " + WALK_MIN + "-minute walk", icon: "fa-person-walking" },
     { id: "transit", label: "A bus or MRT ride away", icon: "fa-train-subway" },
     { id: "taxi", label: "Worth a taxi", icon: "fa-taxi" },
-    { id: "trip", label: "Another trip", icon: "fa-plane" },
+    { id: "far", label: "Further away", icon: "fa-route" },
   ];
 
   function bandIndex(km) {
