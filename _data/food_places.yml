@@ -16,6 +16,14 @@
 #   url:     Google Maps link; without one the page searches Maps for the name around the pin
 
 food:
+  - name: "Yoshikami Yōshoku Restaurant"
+    lat: 35.712910
+    lng: 139.793778
+    type: "Japanized western restaurant"
+    price: "¥2,000–4,000"
+    rating: 4.2
+    reviews: 4020
+    address: "1-41-4 Asakusa, Taito-ku, Tokyo"
   - name: "Udon Maruka"
     lat: 35.696698
     lng: 139.760132
@@ -84,6 +92,15 @@ food:
     rating: 4.1
     reviews: 691
     address: "90, Puebla, Mexico City, 06700"
+  - name: "Buna - Café Rico"
+    lat: 19.421919
+    lng: -99.160390
+    type: "Cafe"
+    price: "MX$100–200"
+    rating: 4.5
+    reviews: 1992
+    note: "非常不错的咖啡店"
+    address: "Orizaba 42, Roma Norte, Mexico City"
   - name: "Handshake Speakeasy"
     lat: 19.424324
     lng: -99.164801
@@ -92,6 +109,16 @@ food:
     reviews: 2242
     note: "前世界第一酒吧"
     address: "155, Calle Liverpool, Mexico City, Ciudad de México, 06600"
+  - name: "Taquería Orinoco ( Tabacalera )"
+    lat: 19.436133
+    lng: -99.153754
+    type: "Tacos"
+    price: "MX$200–300"
+    rating: 4.7
+    reviews: 4304
+    note: "Trompo - Res - Chicharrón Gringas - Piratas - Campechanas Norteñas - Frijoles y las mejores salsas!"
+    address: "Plaza de la República 117, Col. Tabacalera, Mexico City"
+    approx: "the street it is on, Plaza de la República"
   - name: "National Autonomous University of Mexico"
     lat: 19.321597
     lng: -99.184926
@@ -99,6 +126,30 @@ food:
     rating: 4.8
     reviews: 8198
     address: "Avenida del IMAN, Coyoacán, 04535"
+  - name: "La Cervecería de Barrio Suc Alameda"
+    lat: 19.434755
+    lng: -99.145538
+    type: "Grill"
+    price: "MX$200–700"
+    rating: 4.5
+    reviews: 12875
+    address: "Av. Juárez 64, Col. Centro, Mexico City"
+  - name: "El Americano Restaurante Café"
+    lat: 19.417641
+    lng: -99.176932
+    type: "Espresso bar"
+    price: "MX$200–300"
+    rating: 4.7
+    reviews: 806
+    address: "Juan de la Barrera 101, Mexico City"
+  - name: "Drip Specialty Coffee"
+    lat: 19.419919
+    lng: -99.172597
+    type: "Cafe"
+    price: "MX$1–100"
+    rating: 4.6
+    reviews: 661
+    address: "Guadalajara 36, Roma Norte, Mexico City"
   - name: "Casa Bosques"
     lat: 19.423169
     lng: -99.159843
@@ -129,6 +180,32 @@ food:
     rating: 4.6
     reviews: 3919
     address: "145, Calle Colima, Mexico City, Ciudad de México, 06700"
+  - name: "Mercado Roma"
+    lat: 19.414124
+    lng: -99.164591
+    type: "Food court"
+    price: "MX$200–400"
+    rating: 4.3
+    reviews: 17136
+    address: "Calle Querétaro 225, Mexico City (Roma Norte, Cuauhtémoc)"
+  - name: "Panadería Rosetta"
+    lat: 19.419974
+    lng: -99.160610
+    type: "Bakery"
+    price: "MX$100–300"
+    rating: 4.5
+    reviews: 11237
+    note: "石榴卷 (Rol de Guayaba) 是绝对的明星产品，酥皮包裹着香浓的奶油芝士和番石榴果酱。Concha (墨西哥菠萝包) 也非常出色。"
+    address: "Colima 179, Roma Norte, Cuauhtémoc, Mexico City"
+  - name: "Pastelería Ideal"
+    lat: 19.432893
+    lng: -99.139881
+    type: "Bakery"
+    price: "MX$1–100"
+    rating: 4.6
+    reviews: 25112
+    note: "蝴蝶酥"
+    address: "Av. 16 de Septiembre 18, Mexico City"
   - name: "El Cabrito Astur"
     lat: 19.431866
     lng: -99.135316
@@ -169,6 +246,59 @@ food:
     rating: 4.5
     reviews: 2433
     address: "513, Avenida Presidente Masaryk, Miguel Hidalgo, 11530"
+  - name: "Emilio"
+    lat: 19.430286
+    lng: -99.196977
+    type: "Basque"
+    price: "MX$1,000+"
+    rating: 4.8
+    reviews: 2868
+    address: "Av. Emilio Castelar 107, Mexico City"
+  - name: "McDonald's Thomson Community Club"
+    lat: 1.351231
+    lng: 103.836229
+    type: "Fast Food"
+    price: "$1–10"
+    rating: 3.0
+    reviews: 104
+    note: "Good location for parking my bike."
+    address: "Thomson Community Club, 194 Upper Thomson Road, Singapore"
+  - name: "Thevar"
+    lat: 1.293658
+    lng: 103.841498
+    type: "Modern Indian restaurant"
+    price: "$100+"
+    rating: 4.6
+    reviews: 523
+    address: "16 Mohamed Sultan Road, Singapore"
+  - name: "Meatkrafters"
+    lat: 1.311433
+    lng: 103.788279
+    type: "Butcher shop"
+    rating: 4.9
+    reviews: 213
+    address: "19 Ghim Moh Road, Singapore"
+  - name: "Choon Hoy Parlor"
+    lat: 1.293020
+    lng: 103.850981
+    rating: 4.5
+    reviews: 255
+    address: "Capitol Singapore, 15 Stamford Road, Singapore"
+    paused: true
+  - name: "The Spot - Singapore"
+    lat: 1.277149
+    lng: 103.853541
+    type: "Restaurant"
+    rating: 4.6
+    reviews: 1295
+    address: "Marina One (The Heart, East Tower), 5 Straits View, Singapore"
+  - name: "National Kitchen by Violet Oon"
+    lat: 1.290256
+    lng: 103.851471
+    type: "Nyonya restaurant"
+    rating: 4.4
+    reviews: 1805
+    address: "National Gallery Singapore (City Hall Wing, Coleman Street entrance), 1 St. Andrew's Road, Singapore"
   - name: "Schweizerhaus"
     lat: 48.213921
     lng: 16.401556
@@ -186,6 +316,15 @@ food:
     reviews: 655
     note: "超级好吃的中餐"
     address: "Rue des Trois Portes, Paris, Paris, 75005"
+  - name: "BYD Boat Quay 1826"
+    lat: 1.286217
+    lng: 103.849708
+    type: "Restaurant"
+    price: "$20–80"
+    rating: 4.7
+    reviews: 2749
+    note: "9.9 套餐"
+    address: "33/34 Boat Quay, Singapore"
   - name: "BYD Suntec City 1826"
     lat: 1.295324
     lng: 103.857925
@@ -194,6 +333,22 @@ food:
     reviews: 3989
     note: "9.9 套餐"
     address: "#02-463, 3 Temasek Boulevard, Suntec City Mall, Downtown Core, Singapore, 038987"
+  - name: "Asia Restaurant Ostmond - Yipinju"
+    lat: 48.188348
+    lng: 16.351723
+    type: "Restaurant"
+    price: "€10–20"
+    rating: 4.1
+    reviews: 122
+    address: "Reinprechtsdorfer Straße 57, Vienna"
+  - name: "Hélia"
+    lat: 48.870778
+    lng: 2.308546
+    type: "Turkish"
+    price: "€20–30"
+    rating: 4.6
+    reviews: 3479
+    address: "16 rue du Colisée, Paris"
   - name: "El Sol"
     lat: 48.870748
     lng: 2.309619
@@ -210,6 +365,14 @@ food:
     rating: 4.7
     reviews: 392
     address: "80, Rue d'Amsterdam, Paris, Paris, 75008"
+  - name: "Boulangerie Eveil"
+    lat: 48.887718
+    lng: 2.320486
+    type: "Bakery"
+    price: "€1–10"
+    rating: 4.7
+    reviews: 440
+    address: "100 Rue Legendre, Paris"
   - name: "BOULANGERIE MODERNE"
     lat: 48.845497
     lng: 2.344201
@@ -226,6 +389,22 @@ food:
     rating: 4.7
     reviews: 752
     address: "88, Boulevard Beaumarchais, Le Marais, Paris, 75011"
+  - name: "O'Tacos Paris Pigalle"
+    lat: 48.883334
+    lng: 2.334850
+    type: "Fast Food"
+    price: "€1–10"
+    rating: 4.5
+    reviews: 6300
+    address: "56 Boulevard de Clichy, Paris"
+  - name: "Le Sens Unique"
+    lat: 48.871510
+    lng: 2.306431
+    type: "French"
+    price: "€30–70"
+    rating: 4.6
+    reviews: 1396
+    address: "47 Rue de Ponthieu, Paris"
   - name: "Paris Follie's"
     lat: 48.867456
     lng: 2.290156
@@ -258,6 +437,22 @@ food:
     rating: 4.6
     reviews: 57414
     address: "22, Boulevard de Clichy, Paris, Paris, 75018"
+  - name: "La Tour Montlhéry - Chez Denise"
+    lat: 48.861512
+    lng: 2.344097
+    type: "French"
+    price: "€30–60"
+    rating: 4.3
+    reviews: 2709
+    address: "5 rue des Prouvaires, Paris"
+  - name: "Ribs of Prague"
+    lat: 50.085222
+    lng: 14.421064
+    type: "Restaurant"
+    price: "Kč 400–1,000"
+    rating: 4.7
+    reviews: 9145
+    address: "Melantrichova 5, Prague 1"
   - name: "V Kolkovně"
     lat: 50.089978
     lng: 14.421190
@@ -274,6 +469,14 @@ food:
     rating: 4.7
     reviews: 12063
     address: "47/16, Mostecká, Lesser Town, Prague, 118 00"
+  - name: "Gasthaus zum alten Zollhaus"
+    lat: 48.342810
+    lng: 16.329860
+    type: "Restaurant"
+    price: "€20–30"
+    rating: 4.5
+    reviews: 1220
+    address: "Bahnhofplatz 2, 2100 Korneuburg"
   - name: "Figlmüller – Restaurant Bäckerstraße"
     lat: 48.209295
     lng: 16.375525
@@ -290,6 +493,23 @@ food:
     rating: 4.4
     reviews: 9608
     address: "Weihburggasse, Innere Stadt, Vienna, 1010"
+  - name: "Café Central"
+    lat: 48.210723
+    lng: 16.365115
+    type: "Cafe"
+    price: "€10–20"
+    rating: 4.3
+    reviews: 30476
+    address: "Palais Ferstel, Herrengasse 14, Vienna"
+  - name: "BURGERISTA Donau Zentrum"
+    lat: 48.242265
+    lng: 16.433415
+    type: "Hamburger"
+    price: "€10–20"
+    rating: 4.3
+    reviews: 2212
+    note: "Classic"
+    address: "Westfield Donau Zentrum, Wagramer Straße 79, Vienna"
   - name: "Palais Niederösterreich"
     lat: 48.210105
     lng: 16.365205
@@ -297,6 +517,52 @@ food:
     rating: 4.7
     reviews: 754
     address: "13, Herrengasse, Innere Stadt, Vienna, 1010"
+  - name: "Mellben Seafood"
+    lat: 1.368337
+    lng: 103.837208
+    type: "Seafood"
+    rating: 4.2
+    reviews: 2551
+    address: "Block 232 Ang Mo Kio Avenue 3, Singapore"
+  - name: "The Feather Blade | Steak, Burgers & Cocktail Bar"
+    lat: 1.278352
+    lng: 103.843977
+    type: "Steak"
+    rating: 4.5
+    reviews: 3385
+    note: "Chape Steak"
+    address: "61 Tanjong Pagar Road, Singapore"
+  - name: "Dim Tu Tac Saigon Centre"
+    lat: 10.772566
+    lng: 106.700685
+    type: "Cantonese"
+    rating: 4.7
+    reviews: 3387
+    address: "Saigon Centre, 65 Le Loi, District 1, Ho Chi Minh City"
+    approx: "Saigon Centre"
+  - name: "Every Half Coffee Roasters - Phạm Ngọc Thạch"
+    lat: 10.784755
+    lng: 106.693994
+    type: "Coffee shop"
+    price: "₫1–100,000"
+    rating: 4.9
+    reviews: 382
+    address: "32 Phạm Ngọc Thạch, Ho Chi Minh City"
+  - name: "Cuc Gach Restaurant"
+    lat: 10.793000
+    lng: 106.688930
+    type: "Vietnamese"
+    price: "₫200–700K"
+    rating: 4.2
+    reviews: 4358
+    address: "10 Dang Tat, Tan Dinh Ward, District 1, Ho Chi Minh City"
+  - name: "The Refinery Restaurant"
+    lat: 10.778008
+    lng: 106.703850
+    type: "French"
+    rating: 4.3
+    reviews: 2657
+    address: "74 Hai Bà Trưng, Ho Chi Minh City"
   - name: "Bánh Mì Huynh Hoa - Lê Thị Riêng"
     lat: 10.771469
     lng: 106.692371
@@ -305,6 +571,38 @@ food:
     rating: 4.0
     reviews: 8024
     address: "26, Le Thi Rieng Street, Ben Thanh, Ho Chi Minh City, 71009"
+  - name: "The Canvas Restaurant"
+    lat: 10.778903
+    lng: 106.706639
+    type: "Restaurant"
+    price: "₫1,000,000+"
+    rating: 4.8
+    reviews: 1187
+    address: "Lotte Hotel Saigon, 2A-4A Ton Duc Thang Street, Ho Chi Minh City"
+  - name: "L'Entrecote - Social Meating"
+    lat: 10.775386
+    lng: 106.704146
+    type: "Steak"
+    rating: 4.9
+    reviews: 5074
+    address: "Dong Du Street, Saigon, Ho Chi Minh City, 71016"
+  - name: "Mod Keaw Kitchen & Bar"
+    lat: 1.332762
+    lng: 103.878885
+    type: "Seafood"
+    price: "$10–20"
+    rating: 4.4
+    reviews: 190
+    note: "Chill Crab"
+    address: "375 Upper Aljunied Road, Singapore"
+  - name: "ICE&TIME | 冰语时光 (Best Kakigori)"
+    lat: 1.277980
+    lng: 103.841942
+    type: "Dessert shop"
+    rating: 4.6
+    reviews: 492
+    note: "刨冰"
+    address: "44 Craig Road, Singapore"
   - name: "Island Penang Kitchen"
     lat: 1.302494
     lng: 103.764432
@@ -314,6 +612,16 @@ food:
     reviews: 1655
     note: "简朴美味 / 槟城风味"
     address: "#01-126, Clementi West Street 2, West Region, Singapore, 120721"
+  - name: "Sichuan Tianfu Restaurant (Clementi) 天府川菜 (金文泰)"
+    lat: 1.314297
+    lng: 103.765137
+    type: "Restaurant"
+    price: "$20–30"
+    rating: 4.7
+    reviews: 1944
+    note: "味道不错"
+    address: "Grantral Mall @ Clementi, 3151 Commonwealth Avenue West, Singapore"
+    approx: "Grantral Mall @ Clementi"
   - name: "McDonald's Metropolis"
     lat: 1.305775
     lng: 103.791620
@@ -324,6 +632,23 @@ food:
     note: "快乐老家"
     address: "Queenstown, Singapore"
     approx: "The Metropolis"
+  - name: "San Shu Gong Private Dining 三叔公私房菜"
+    lat: 1.311183
+    lng: 103.873960
+    type: "Restaurant"
+    rating: 4.3
+    reviews: 707
+    note: "生腌"
+    address: "135 Geylang Road, Singapore"
+  - name: "IKOI JAPANESE RESTAURANT"
+    lat: 1.288380
+    lng: 103.837354
+    type: "Buffet"
+    price: "$80–90"
+    rating: 4.1
+    reviews: 1195
+    note: "自助/寿喜锅"
+    address: "Hotel Miramar, 401 Havelock Road, Singapore"
   - name: "Colony"
     lat: 1.290895
     lng: 103.860241
@@ -333,6 +658,16 @@ food:
     reviews: 3276
     note: "其实一般/小贵"
     address: "7, Raffles Avenue, Downtown Core, Singapore, 039799"
+  - name: "Bao Teck Tea House"
+    lat: 5.413636
+    lng: 100.335022
+    type: "Dim Sum"
+    price: "RM 40–120"
+    rating: 4.3
+    reviews: 986
+    note: "装修好看/米其林/点心"
+    address: "25 Lebuh Melayu, George Town, Penang"
+    approx: "the street it is on, Lebuh Melayu"
   - name: "Timbre+ One North"
     lat: 1.297435
     lng: 103.787386
@@ -351,6 +686,32 @@ food:
     reviews: 6497
     note: "Good vibes and views"
     address: "28B, Harding Road, Tanglin, Singapore, 249549"
+  - name: "Osteria by d.o.c"
+    lat: -37.799305
+    lng: 144.967460
+    rating: 4.3
+    reviews: 512
+    note: "布拉塔三明治"
+    address: "326-328 Lygon Street, Carlton VIC, Melbourne"
+    paused: true
+  - name: "Chinese Cuisine 373"
+    lat: 1.324990
+    lng: 103.850335
+    type: "Chinese"
+    price: "$20–30"
+    rating: 4.7
+    reviews: 141
+    note: "炒饼丝"
+    address: "373 Balestier Road, Singapore"
+  - name: "Spicy Moment"
+    lat: 1.279400
+    lng: 103.842942
+    type: "Restaurant"
+    price: "$30–60"
+    rating: 4.8
+    reviews: 161
+    note: "湖南菜"
+    address: "5 Duxton Hill, Singapore"
   - name: "Le Bistrot du Sommelier"
     lat: 1.294588
     lng: 103.849450
@@ -393,6 +754,22 @@ food:
     reviews: 883
     address: "5, Changi Business Park Central 1, Tampines, Singapore, 486038"
     approx: "Changi City Point"
+  - name: "Magpie"
+    lat: 1.284799
+    lng: 103.833466
+    type: "Restaurant"
+    price: "$100+"
+    rating: 4.6
+    reviews: 414
+    address: "57 Eng Hoon Street, Singapore"
+  - name: "Gui Zhou Grills & Steamboat"
+    lat: 1.313797
+    lng: 103.859776
+    type: "Chinese"
+    price: "$30–60"
+    rating: 4.4
+    reviews: 187
+    address: "The Noble Hotel, 407 Jalan Besar, Singapore"
   - name: "Moonchild"
     lat: 1.312282
     lng: 103.859503
@@ -427,6 +804,15 @@ food:
     rating: 4.6
     reviews: 567
     address: "155, Waterloo Street, Rochor, Singapore, 187962"
+  - name: "Paparch Sg"
+    lat: 1.300858
+    lng: 103.859672
+    type: "Cake shop"
+    price: "$10–20"
+    rating: 4.3
+    reviews: 293
+    note: "巴斯克"
+    address: "48 Arab Street, Singapore"
   - name: "Yuen Kee Dumpling 袁记云饺 - Fortune Centre"
     lat: 1.300362
     lng: 103.852006
@@ -435,6 +821,23 @@ food:
     rating: 3.8
     reviews: 600
     address: "190, Middle Road, Rochor, Singapore, 188979"
+  - name: "Annalakshmi Restaurant"
+    lat: 1.287780
+    lng: 103.843290
+    type: "Indian"
+    price: "$10–20"
+    rating: 4.4
+    reviews: 3378
+    address: "Central Square, 20 Havelock Road, Singapore"
+    approx: "Central Square"
+  - name: "Tiantai Hotpot"
+    lat: 1.284190
+    lng: 103.842625
+    type: "Hot Pot"
+    price: "$30–60"
+    rating: 4.6
+    reviews: 478
+    address: "People's Park Complex, 1 Park Road, Singapore"
   - name: "Mui Kee Chicken Pot"
     lat: 49.178467
     lng: -123.130665
@@ -490,6 +893,23 @@ food:
     rating: 4.1
     reviews: 815
     address: "7260, Westminster Highway, City Centre, Richmond, V6X 1A3"
+  - name: "Nine Ninety"
+    lat: 49.185220
+    lng: -123.134603
+    type: "Breakfast"
+    price: "CA$10–20"
+    rating: 4.5
+    reviews: 174
+    note: "猪脚饭"
+    address: "President Plaza (food court), 8181 Cambie Road, Richmond, BC"
+    approx: "President Plaza"
+  - name: "Tableau Bar Bistro"
+    lat: 49.287499
+    lng: -123.123306
+    type: "Bistro"
+    rating: 4.5
+    reviews: 1868
+    address: "Loden Hotel, 1181 Melville Street, Vancouver"
   - name: "Guffo Café"
     lat: 49.278065
     lng: -123.114372
@@ -506,6 +926,13 @@ food:
     rating: 4.5
     reviews: 2290
     address: "1165, Robson Street, West End, Vancouver, V6Z 1A1"
+  - name: "H Tasting Lounge"
+    lat: 49.292133
+    lng: -123.129135
+    type: "Pacific Northwest"
+    rating: 4.4
+    reviews: 1384
+    address: "The Westin Bayshore, 1601 Bayshore Drive, Vancouver"
   - name: "Nemesis Coffee Gastown"
     lat: 49.282764
     lng: -123.110283
@@ -529,6 +956,22 @@ food:
     rating: 4.5
     reviews: 4525
     address: "568, Beatty Street, Chinatown, Downtown"
+  - name: "Jam Cafe"
+    lat: 49.280308
+    lng: -123.109681
+    type: "Cafe"
+    price: "CA$20–30"
+    rating: 4.5
+    reviews: 4712
+    address: "556 Beatty Street, Vancouver, BC"
+  - name: "Taishoken Ramen"
+    lat: 49.280787
+    lng: -123.107836
+    type: "Ramen"
+    price: "CA$10–20"
+    rating: 4.5
+    reviews: 2623
+    address: "515 Abbott St, Vancouver"
   - name: "Jade Dynasty Restaurant"
     lat: 49.280521
     lng: -123.100978
@@ -569,6 +1012,14 @@ food:
     rating: 4.3
     reviews: 3044
     address: "148, East Pender Street, Downtown, Vancouver, V6A 0E6"
+  - name: "Mello"
+    lat: 49.280491
+    lng: -123.098865
+    type: "Donuts"
+    price: "CA$1–10"
+    rating: 4.5
+    reviews: 2234
+    address: "223 East Pender Street, Vancouver"
   - name: "Bao Bei"
     lat: 49.279620
     lng: -123.100570
@@ -617,6 +1068,14 @@ food:
     rating: 4.4
     reviews: 2838
     address: "223, East Georgia Street, Strathcona, Vancouver, V6A 1Z6"
+  - name: "Juke Fried Chicken"
+    lat: 49.279349
+    lng: -123.100307
+    type: "Restaurant"
+    price: "CA$20–30"
+    rating: 4.2
+    reviews: 2700
+    address: "182 Keefer Street, Vancouver"
   - name: "Sesame and Beans"
     lat: 22.306551
     lng: 114.188048
@@ -633,6 +1092,14 @@ food:
     rating: 3.7
     reviews: 222
     address: "28, Ma Tau Kok Road, Kowloon City District"
+  - name: "Joji's Deli"
+    lat: 1.345959
+    lng: 103.871603
+    type: "Cafe"
+    rating: 4.0
+    reviews: 380
+    note: "牛肉三明治"
+    address: "536 Upper Serangoon Road, Singapore"
   - name: "Techno Edge"
     lat: 1.298039
     lng: 103.771496
@@ -658,6 +1125,31 @@ food:
     rating: 4.6
     reviews: 582
     address: "39, Brick Kiln Road, Central George Town, George Town, 10000"
+  - name: "Click N Brew Cafe"
+    lat: 5.413636
+    lng: 100.335022
+    type: "Computer accessories store"
+    rating: 4.9
+    reviews: 583
+    address: "45 Lebuh Melayu, George Town, Penang"
+    approx: "the street it is on, Lebuh Melayu"
+  - name: "Tsan Char Koay Teow @ Chowrasta"
+    lat: 5.418111
+    lng: 100.331574
+    type: "Hawker Stall"
+    price: "RM 1–20"
+    rating: 4.7
+    reviews: 116
+    address: "Jalan Chowrasta, George Town, Penang"
+    approx: "Chowrasta Market"
+  - name: "92 Armenian 打铜仔"
+    lat: 5.415789
+    lng: 100.336739
+    type: "Cafe"
+    price: "RM 20–40"
+    rating: 4.1
+    reviews: 567
+    address: "92 Lebuh Armenian, George Town, Penang"
   - name: "Sao Nam"
     lat: 3.145810
     lng: 101.707531
@@ -666,6 +1158,39 @@ food:
     rating: 4.4
     reviews: 931
     address: "25, Tengkat Tong Shin, Bukit Bintang, Kuala Lumpur, 50200"
+  - name: "Bonding Kitchen Orchard Singapore"
+    lat: 1.300633
+    lng: 103.838982
+    type: "Nyonya restaurant"
+    price: "$40–80"
+    rating: 4.6
+    reviews: 738
+    address: "Orchard Gateway, 277 Orchard Road, Singapore"
+    approx: "Orchard Gateway"
+  - name: "RACINES"
+    lat: 1.277110
+    lng: 103.845207
+    type: "Restaurant"
+    rating: 4.2
+    reviews: 517
+    address: "Sofitel Singapore City Centre, 9 Wallich Street, Singapore"
+  - name: "365 Your Everyday Food"
+    lat: 1.286943
+    lng: 103.781342
+    type: "Cafe"
+    price: "$1–10"
+    rating: 4.4
+    reviews: 47
+    address: "Teletech Park, Singapore Science Park 2, 20 Science Park Road, Singapore"
+    approx: "Teletech Park"
+  - name: "JB101 Seafood @ Science Park"
+    lat: 1.287923
+    lng: 103.782835
+    type: "Seafood"
+    price: "$10–40"
+    rating: 4.4
+    reviews: 1074
+    address: "Sparkle, Singapore Science Park 2, 45 Science Park Road, Singapore"
   - name: "Constant Gardener Coffee"
     lat: 5.420039
     lng: 100.341862
@@ -706,6 +1231,15 @@ food:
     rating: 4.5
     reviews: 2023
     address: "Dickens Street, Central George Town, George Town, 10000"
+  - name: "Cara Caro Cafe"
+    lat: 5.418945
+    lng: 100.332987
+    type: "Coffee shop"
+    price: "RM 20–40"
+    rating: 4.3
+    reviews: 797
+    address: "22 Kampung Malabar, George Town, Penang"
+    approx: "the street it is on, Kampung Malabar"
   - name: "The Swagger Salon"
     lat: 5.412340
     lng: 100.328145
@@ -729,6 +1263,15 @@ food:
     rating: 4.8
     reviews: 6482
     address: "8, Raffles Avenue, Downtown Core, Singapore, 039802"
+  - name: "Legendary Hong Kong Restaurant @ Jurong Point 香港傳奇餐廳"
+    lat: 1.339181
+    lng: 103.705487
+    type: "Hong Kong style fast food restaurant"
+    price: "$20–30"
+    rating: 4.4
+    reviews: 4180
+    note: "Dim Sum"
+    address: "Jurong Point (JP2), 63 Jurong West Central 3, Singapore"
   - name: "Ellenborough Market Café"
     lat: 1.288859
     lng: 103.845423
@@ -798,6 +1341,30 @@ food:
     rating: 4.9
     reviews: 216
     address: "Pasir Panjang Road, Queenstown, Singapore, 119476"
+  - name: "Knots Cafe & Living (Pasir Panjang)"
+    lat: 1.276119
+    lng: 103.795396
+    type: "Cafe"
+    price: "$10–60"
+    rating: 4.3
+    reviews: 555
+    address: "Citilink Warehouse Complex, 102E Pasir Panjang Road, Singapore"
+  - name: "Cafe on the Ridge"
+    lat: 1.293796
+    lng: 103.772624
+    type: "Cafe"
+    price: "$10–30"
+    rating: 3.5
+    reviews: 130
+    address: "NUSS Kent Ridge Guild House, 9 Kent Ridge Drive, Singapore"
+  - name: "Food Capital"
+    lat: 1.290328
+    lng: 103.835031
+    type: "Restaurant"
+    price: "$40–90"
+    rating: 4.1
+    reviews: 806
+    address: "Grand Copthorne Waterfront Hotel, 392 Havelock Road, Singapore"
   - name: "Singapore 369977"
     lat: 1.335937
     lng: 103.885500
@@ -818,6 +1385,24 @@ food:
     rating: 4.0
     reviews: 3026
     address: "Macalister Road, Central George Town, George Town, 10000"
+  - name: "ATLAS"
+    lat: 1.300202
+    lng: 103.857552
+    type: "Cocktail bar"
+    rating: 4.5
+    reviews: 4911
+    note: "漂亮的酒吧"
+    address: "Parkview Square, 600 North Bridge Road, Singapore"
+  - name: "FLNT | Nikkei Restaurant & Bar"
+    lat: 1.303948
+    lng: 103.831905
+    type: "Bar"
+    price: "$100+"
+    rating: 4.7
+    reviews: 1347
+    note: "日式秘鲁菜"
+    address: "ION Orchard (1-Atico, Level 55), 2 Orchard Turn, Singapore"
+    approx: "ION Orchard"
   - name: "Oyster Express"
     lat: 49.279308
     lng: -123.097392
@@ -826,6 +1411,14 @@ food:
     rating: 4.7
     reviews: 483
     address: "296, Keefer Street, Strathcona, Vancouver, V6A 1X5"
+  - name: "Skewers Souvlaki Pita Bar"
+    lat: 49.283164
+    lng: -123.103530
+    type: "Restaurant"
+    price: "CA$10–20"
+    rating: 4.8
+    reviews: 1953
+    address: "26 Powell Street, Vancouver, BC"
   - name: "Happy Noodle House"
     lat: 49.276678
     lng: -123.125794
@@ -851,6 +1444,50 @@ food:
     rating: 4.4
     reviews: 1209
     address: "30, Beach Road, Downtown Core, Singapore, 189763"
+  - name: "Grill by Cut"
+    lat: 1.338496
+    lng: 103.778511
+    type: "Yakiniku"
+    price: "$20–80"
+    rating: 4.6
+    reviews: 707
+    address: "Bukit Timah Plaza, 1 Jalan Anak Bukit, Singapore"
+  - name: "Stirling Steaks (115 East Coast Road)"
+    lat: 1.305909
+    lng: 103.904531
+    type: "Western"
+    price: "$20–60"
+    rating: 4.0
+    reviews: 1585
+    note: "Steak free flow"
+    address: "115 East Coast Road, Singapore"
+  - name: "Nana Original Thai Food Clementi"
+    lat: 1.292874
+    lng: 103.768686
+    type: "Thai"
+    price: "$10–20"
+    rating: 3.9
+    reviews: 655
+    note: "Basil Rice / Crab Rice"
+    address: "18 Clementi Road, Singapore"
+  - name: "Si Wei Xiao Chuan Chuan"
+    lat: 1.283621
+    lng: 103.845372
+    type: "Chinese"
+    price: "$30–40"
+    rating: 4.3
+    reviews: 449
+    note: "小串 / 脑花 / 自助"
+    address: "31 Mosque Street, Singapore"
+  - name: "Keef The Beef Bungalow"
+    lat: 1.304135
+    lng: 103.786118
+    type: "Steak"
+    price: "$100+"
+    rating: 4.6
+    reviews: 791
+    address: "2A Rochester Park, Singapore"
+    approx: "the street it is on, Rochester Park"
   - name: "LeVeL33"
     lat: 1.280274
     lng: 103.854226
@@ -859,6 +1496,13 @@ food:
     rating: 4.4
     reviews: 4465
     address: "8, Marina Boulevard, Downtown Core, Singapore, 018981"
+  - name: "Lantern"
+    lat: 1.283339
+    lng: 103.853394
+    type: "Bar"
+    rating: 4.3
+    reviews: 2332
+    address: "The Fullerton Bay Hotel, 80 Collyer Quay, Singapore"
   - name: "L'Entrecôte Singapore Duxton Hill, The Steak & Fries Bistro"
     lat: 1.278456
     lng: 103.842769
@@ -893,6 +1537,15 @@ food:
     reviews: 510
     note: "蛋挞"
     address: "East Coast Road, Marine Parade, Singapore, 428792"
+  - name: "McDonald's Ridout Tea Garden"
+    lat: 1.304149
+    lng: 103.802010
+    type: "Fast Food"
+    price: "$10–20"
+    rating: 4.4
+    reviews: 3879
+    note: "花园麦当劳"
+    address: "Ridout Tea Garden, 580 Queensway, Singapore"
   - name: "DING TE LE Shanghai Panfried Dumpling"
     lat: 1.342523
     lng: 103.775290
@@ -902,6 +1555,15 @@ food:
     reviews: 1175
     note: "生煎包"
     address: "6, Cheong Chin Nam Road, Bukit Timah, Singapore, 599736"
+  - name: "DING TE LE"
+    lat: 1.361527
+    lng: 103.886248
+    type: "Shanghainese"
+    price: "$10–20"
+    rating: 4.1
+    reviews: 1943
+    note: "生煎包"
+    address: "949 Upper Serangoon Road, Singapore"
   - name: "Talad Thai Banana 🍌"
     lat: 1.406696
     lng: 103.901943
@@ -909,6 +1571,30 @@ food:
     rating: 4.2
     reviews: 152
     address: "83, Punggol Central, Punggol, Singapore, 828763"
+  - name: "Formosa Delights"
+    lat: 1.292953
+    lng: 103.768693
+    type: "Taiwanese"
+    price: "$10–40"
+    rating: 4.1
+    reviews: 580
+    address: "20 Clementi Road, Singapore"
+  - name: "Fong Seng Nasi Lemak"
+    lat: 1.293002
+    lng: 103.768736
+    type: "Restaurant"
+    price: "$1–10"
+    rating: 4.1
+    reviews: 1352
+    address: "22 Clementi Road, Singapore"
+  - name: "Citrus By The Pool"
+    lat: 1.434821
+    lng: 103.779140
+    type: "Western"
+    price: "$20–30"
+    rating: 4.9
+    reviews: 27509
+    address: "Woodlands Swimming Complex, 3 Woodlands Street 13, Singapore"
   - name: "Spikoe Resep Kuno"
     lat: -7.331125
     lng: 112.774292
@@ -945,6 +1631,15 @@ food:
     reviews: 889
     note: "Butchery BBQ"
     address: "Dempsey Road, Tanglin, Singapore, 249679"
+  - name: "Brazil Churrasco"
+    lat: 1.330800
+    lng: 103.794989
+    type: "Brazilian"
+    price: "$70–90"
+    rating: 4.9
+    reviews: 5978
+    note: "巴西烤肉 高分"
+    address: "14/16 Sixth Avenue, Singapore"
   - name: "Si Wei Mao Cai"
     lat: 1.283622
     lng: 103.845233
@@ -981,6 +1676,14 @@ food:
   - name: "3 Shenton Way, Singapore 068805"
     lat: 1.278374
     lng: 103.849850
+  - name: "Tiffin Room"
+    lat: 1.294941
+    lng: 103.854303
+    type: "Restaurant"
+    price: "$100+"
+    rating: 4.5
+    reviews: 726
+    address: "Raffles Hotel Singapore, 1 Beach Road, Singapore"
   - name: "Kings Cart Coffee Factory"
     lat: 1.309101
     lng: 103.902387
@@ -989,6 +1692,13 @@ food:
     rating: 4.6
     reviews: 1722
     address: "Joo Chiat Road, Marine Parade, Singapore, 427588"
+  - name: "Joséphine - French Cuisine & Wine Bar"
+    lat: 1.281459
+    lng: 103.847188
+    rating: 4.2
+    reviews: 412
+    address: "97 Amoy Street, Singapore"
+    paused: true
   - name: "WOK°15 Kitchen"
     lat: 1.245984
     lng: 103.839842
@@ -997,6 +1707,14 @@ food:
     rating: 4.7
     reviews: 886
     address: "Cove Drive, Southern Islands, Singapore, 098497"
+  - name: "embu"
+    lat: 1.290713
+    lng: 103.858345
+    type: "Buffet"
+    price: "$100+"
+    rating: 4.5
+    reviews: 1709
+    address: "Mandarin Oriental, Singapore (Marina Square), 5 Raffles Avenue, Singapore"
   - name: "Unconventional Diner"
     lat: 38.906264
     lng: -77.023709
@@ -1021,6 +1739,14 @@ food:
     rating: 4.0
     reviews: 3567
     address: "121, Pasir Panjang Road, Queenstown, Singapore, 118543"
+  - name: "Tian Wai Tian Fish Head Steamboat (Veerasamy Road)"
+    lat: 1.307241
+    lng: 103.855346
+    type: "Restaurant"
+    price: "$10–30"
+    rating: 4.1
+    reviews: 228
+    address: "Yi He Eating House, 638 Veerasamy Road, Singapore"
   - name: "Tian Wai Tian Fish Head Steamboat (Serangoon Road)"
     lat: 1.327378
     lng: 103.867597
@@ -1037,6 +1763,15 @@ food:
     rating: 4.4
     reviews: 3559
     address: "48/1, Debuk Road, Phuket Old Town, ชุมชนสามัคคีสามกอง"
+  - name: "Josh's Grill"
+    lat: 1.298899
+    lng: 103.855183
+    type: "Western"
+    price: "$20–30"
+    rating: 4.6
+    reviews: 24326
+    address: "Bugis Junction, 200 Victoria Street, Singapore"
+    approx: "Bugis Junction"
   - name: "Kin Hoi (Original) Famous Thai Food"
     lat: 1.307396
     lng: 103.795472
@@ -1045,6 +1780,15 @@ food:
     rating: 4.4
     reviews: 858
     address: "Holland Close, Queenstown, Singapore, 271006"
+  - name: "Kuai Le Lao Jia Restaurant"
+    lat: 1.283961
+    lng: 103.844527
+    type: "Steamboat restaurant"
+    price: "$30–40"
+    rating: 3.7
+    reviews: 157
+    address: "45 Mosque Street, Singapore"
+    approx: "the street it is on, Mosque Street"
   - name: "Jodd Fairs Ratchada"
     lat: 13.768168
     lng: 100.570918
@@ -1067,6 +1811,14 @@ food:
     rating: 4.6
     reviews: 4935
     address: "Soi Sukhumvit 22, Khlong Toei, Bangkok, 10110"
+  - name: "Flavors"
+    lat: 13.742750
+    lng: 100.541934
+    type: "Buffet"
+    price: "฿600–1,800"
+    rating: 4.2
+    reviews: 424
+    address: "Renaissance Bangkok Ratchaprasong Hotel, 518/8 Ploenchit Road, Bangkok"
   - name: "The Dining Room"
     lat: 13.744200
     lng: 100.540854
@@ -1074,6 +1826,39 @@ food:
     rating: 4.3
     reviews: 1242
     address: "494, Ratchadamri Road, Pathum Wan, Bangkok, 10330"
+  - name: "Great Harbour International Buffet"
+    lat: 13.726823
+    lng: 100.510294
+    type: "Buffet"
+    price: "฿1,000–1,200"
+    rating: 4.4
+    reviews: 1882
+    address: "ICONSIAM, 299 Charoen Nakhon Road, Khlong Ton Sai, Khlong San, Bangkok"
+    approx: "ICONSIAM"
+  - name: "Lord Jim's"
+    lat: 13.723885
+    lng: 100.514155
+    type: "Seafood"
+    price: "฿2,000+"
+    rating: 4.6
+    reviews: 573
+    address: "Mandarin Oriental, Bangkok, 48 Oriental Avenue, Bang Rak, Bangkok"
+  - name: "Skirt & Dirt"
+    lat: 1.284792
+    lng: 103.832551
+    type: "Hawker Stall"
+    price: "$1–10"
+    rating: 4.4
+    reviews: 306
+    address: "Tiong Bahru Market, 30 Seng Poh Road, Singapore"
+  - name: "Edge"
+    lat: 1.292252
+    lng: 103.858706
+    type: "Asian Fusion"
+    price: "$100+"
+    rating: 4.2
+    reviews: 1605
+    address: "Pan Pacific Singapore, 7 Raffles Boulevard, Singapore"
   - name: "One Fattened Calf Burgers"
     lat: 1.292218
     lng: 103.839004
@@ -1098,6 +1883,30 @@ food:
     rating: 4.3
     reviews: 5845
     address: "West Coast Park, Queenstown, Singapore, 126778"
+  - name: "Pancakes On The Rocks"
+    lat: -33.857210
+    lng: 151.208920
+    type: "Pancake"
+    price: "A$20–40"
+    rating: 4.1
+    reviews: 9426
+    address: "4 Hickson Road, The Rocks, Sydney"
+  - name: "Harvest Buffet"
+    lat: -33.869051
+    lng: 151.195413
+    type: "Buffet"
+    price: "A$60–140"
+    rating: 3.9
+    reviews: 3784
+    address: "The Star Sydney (Level 1), 80 Pyrmont Street, Pyrmont NSW, Sydney"
+  - name: "Red Cliff"
+    lat: -37.811631
+    lng: 144.959591
+    type: "Chinese"
+    price: "A$20–40"
+    rating: 4.6
+    reviews: 1850
+    address: "256 Queen Street, Melbourne"
   - name: "Humble Rays Carlton"
     lat: -37.804756
     lng: 144.961497
@@ -1122,6 +1931,22 @@ food:
     rating: 4.3
     reviews: 1529
     address: "342, Little Bourke Street, Melbourne, Melbourne, 3000"
+  - name: "Maxwell Food Centre"
+    lat: 1.280383
+    lng: 103.844713
+    type: "Hawker center"
+    price: "$1–10"
+    rating: 4.4
+    reviews: 24640
+    address: "Maxwell Food Centre, 1 Kadayanallur Street, Singapore"
+  - name: "Liao Fan Hawker Chan (Chinatown)"
+    lat: 1.283109
+    lng: 103.842924
+    type: "Chicken"
+    price: "$10–20"
+    rating: 3.8
+    reviews: 5227
+    address: "78 Smith Street, Singapore"
   - name: "Don Tojo"
     lat: -37.801312
     lng: 144.965583
@@ -1138,6 +1963,22 @@ food:
     rating: 4.4
     reviews: 1517
     address: "17, Market Lane, Melbourne, Melbourne, 3000"
+  - name: "Izakaya Jiro"
+    lat: -37.816490
+    lng: 145.036668
+    type: "Izakaya"
+    price: "A$20–100"
+    rating: 4.6
+    reviews: 832
+    address: "830 Glenferrie Road, Hawthorn VIC, Melbourne"
+  - name: "The Meatball & Wine Bar - Flinders Lane"
+    lat: -37.815640
+    lng: 144.970120
+    type: "Restaurant"
+    price: "A$40–60"
+    rating: 4.4
+    reviews: 1395
+    address: "135 Flinders Lane, Melbourne"
   - name: "Heyday Hong Kong Cafe"
     lat: -37.811842
     lng: 144.966300
@@ -1171,6 +2012,14 @@ food:
     rating: 4.2
     reviews: 2950
     address: "366, Lonsdale Street, Melbourne, Melbourne, 3000"
+  - name: "CJ Lunch Bar"
+    lat: -37.811854
+    lng: 144.960328
+    type: "Korean"
+    price: "A$20–40"
+    rating: 4.4
+    reviews: 1012
+    address: "391 Little Lonsdale Street, Melbourne"
   - name: "Southern Xross Kebabs"
     lat: -37.818557
     lng: 144.954146
@@ -1187,6 +2036,14 @@ food:
     rating: 4.3
     reviews: 9712
     address: "177-183, Lonsdale Street, Greek Precinct, Melbourne"
+  - name: "Shujinko Ramen Russell"
+    lat: -37.811326
+    lng: 144.967155
+    type: "Ramen"
+    price: "A$20–40"
+    rating: 4.4
+    reviews: 3855
+    address: "225 Russell Street, Melbourne VIC"
   - name: "Le Bon Ton"
     lat: -37.804748
     lng: 144.988566
@@ -1203,6 +2060,32 @@ food:
     rating: 4.3
     reviews: 918
     address: "638, Glenferrie Road, Hawthorn, Melbourne, 3122"
+  - name: "Chuo Dining Hall (Central Cafeteria), the University of Tokyo"
+    lat: 35.713420
+    lng: 139.762300
+    type: "Syokudo and Teishoku restaurant"
+    price: "¥1–1,000"
+    rating: 4.1
+    reviews: 426
+    address: "Yasuda Auditorium (basement), University of Tokyo Hongo Campus, 7-3-1 Hongo, Bunkyo-ku, Tokyo"
+    approx: "Yasuda Auditorium"
+  - name: "小川 Chuān Bistro 川菜·小酒"
+    lat: 1.295029
+    lng: 103.852608
+    type: "Sichuan"
+    price: "$40–50"
+    rating: 4.8
+    reviews: 272
+    note: "川菜"
+    address: "CHIJMES, 30 Victoria Street, Singapore"
+  - name: "Chuan Yang Ji (Chinatown Outlet)"
+    lat: 1.283073
+    lng: 103.846009
+    type: "Chinese"
+    price: "$20–60"
+    rating: 4.9
+    reviews: 4467
+    address: "211 South Bridge Road, Singapore"
   - name: "Scarlett Supermarket (Westgate)"
     lat: 1.334194
     lng: 103.742867
@@ -1236,6 +2119,15 @@ food:
     reviews: 2886
     note: "田鸡粥"
     address: "Geylang Road, Geylang, Singapore, 389274"
+  - name: "GUNKEE CLAYPOT"
+    lat: 1.281814
+    lng: 103.845159
+    type: "Chinese"
+    price: "$20–30"
+    rating: 4.3
+    reviews: 1438
+    note: "排骨藕汤"
+    address: "277/279 South Bridge Road, Singapore"
   - name: "Yuiitsu Yakiniku & Butchery"
     lat: 1.347472
     lng: 103.867430
@@ -1244,6 +2136,54 @@ food:
     rating: 4.4
     reviews: 438
     address: "15, Jalan Riang, Serangoon, Singapore, 358987"
+  - name: "Qi Lai Feng 齐来丰鱼庄"
+    lat: 1.311706
+    lng: 103.876191
+    type: "Chinese"
+    price: "$20–50"
+    rating: 4.8
+    reviews: 1064
+    note: "脆鱼锅"
+    address: "198 Geylang Road, Singapore"
+  - name: "Bugis"
+    lat: 1.300464
+    lng: 103.856019
+    type: "MRT/LRT Station"
+    rating: 4.4
+    reviews: 2131
+    address: "Bugis MRT Station, 220 Victoria Street, Singapore"
+  - name: "Wilmar Headquarters Canteen"
+    lat: 1.300837
+    lng: 103.791285
+    type: "Cafeteria"
+    price: "$1–10"
+    rating: 3.1
+    reviews: 19
+    address: "Wilmar International Headquarters, 28 Biopolis Road, Singapore"
+  - name: "The Social Space"
+    lat: 1.280885
+    lng: 103.842359
+    type: "Cafe"
+    price: "$10–20"
+    rating: 4.4
+    reviews: 532
+    address: "333 Kreta Ayer Road, Singapore"
+  - name: "cococean coconut water"
+    lat: 1.278267
+    lng: 103.843055
+    type: "Coffee shop"
+    price: "$1–10"
+    rating: 4.9
+    reviews: 249
+    address: "73 Duxton Road, Singapore"
+  - name: "Le Pristine Singapore"
+    lat: 1.306425
+    lng: 103.833472
+    type: "Modern European"
+    price: "$100+"
+    rating: 4.8
+    reviews: 378
+    address: "Grand Hyatt Singapore, 10 Scotts Road, Singapore"
   - name: "Smash Street"
     lat: 1.280251
     lng: 103.846874
@@ -1253,6 +2193,14 @@ food:
     reviews: 458
     note: "汉堡"
     address: "50, Amoy Street, Outram, Singapore, 069876"
+  - name: "Meta Restaurant"
+    lat: 1.293926
+    lng: 103.841684
+    type: "Fine Dining"
+    price: "$100+"
+    rating: 4.6
+    reviews: 534
+    address: "9 Mohamed Sultan Road, Singapore"
   - name: "My Little Spanish Place (Boat Quay)"
     lat: 1.287182
     lng: 103.849322
@@ -1260,6 +2208,14 @@ food:
     rating: 4.0
     reviews: 406
     address: "Boat Quay, Singapore River, Singapore, 049847"
+  - name: "Mad Roaster's Slow Bar"
+    lat: 1.286484
+    lng: 103.814594
+    type: "Cafe"
+    price: "$1–30"
+    rating: 4.4
+    reviews: 224
+    address: "Enabling Village, 20 Lengkok Bahru, Singapore"
   - name: "Joe & Dough, Capital Tower"
     lat: 1.277681
     lng: 103.847654
@@ -1278,6 +2234,22 @@ food:
     reviews: 1244
     address: "Commerce Street, Downtown Core, Singapore, 018936"
     approx: "Marina One"
+  - name: "Mustafa Centre"
+    lat: 1.310124
+    lng: 103.855316
+    type: "Department store"
+    rating: 4.4
+    reviews: 13912
+    address: "Mustafa Centre, 145 Syed Alwi Road, Singapore"
+    approx: "Mustafa Centre"
+  - name: "Guo Jiang 锅匠"
+    lat: 1.283812
+    lng: 103.845044
+    type: "Chinese"
+    price: "$20–50"
+    rating: 4.4
+    reviews: 247
+    address: "38 Mosque Street, Singapore"
   - name: "Yappari Steak Singapore (Wisma Atria)"
     lat: 1.303697
     lng: 103.833288
@@ -1296,6 +2268,30 @@ food:
     reviews: 646
     address: "1, Harbourfront Avenue, HarbourFront, Singapore, 098585"
     approx: "VivoCity"
+  - name: "Basilico"
+    lat: 1.304624
+    lng: 103.824849
+    type: "Italian"
+    price: "$100+"
+    rating: 4.5
+    reviews: 1715
+    address: "Conrad Singapore Orchard, 1 Cuscaden Road, Singapore"
+  - name: "Carnivore Brazilian Churrascaria"
+    lat: 1.295029
+    lng: 103.852608
+    type: "Brazilian"
+    price: "$50–90"
+    rating: 4.1
+    reviews: 946
+    address: "CHIJMES, 30 Victoria Street, Singapore"
+  - name: "Barossa Steak and Grill"
+    lat: 1.265189
+    lng: 103.822089
+    type: "Restaurant"
+    price: "$40–100"
+    rating: 4.6
+    reviews: 4608
+    address: "VivoCity, 1 HarbourFront Walk, Singapore"
   - name: "Jypsy Parkland Green"
     lat: 1.298515
     lng: 103.906169
@@ -1304,6 +2300,23 @@ food:
     rating: 4.6
     reviews: 1751
     address: "920, East Coast Parkway, Marine Parade, Singapore, 449875"
+  - name: "OVERBRØD"
+    lat: 1.288674
+    lng: 103.805095
+    type: "Deli"
+    price: "$20–30"
+    rating: 4.8
+    reviews: 459
+    address: "Anchorpoint Shopping Centre, 370 Alexandra Road, Singapore"
+    approx: "Anchorpoint Shopping Centre"
+  - name: "BRASERO (JOO CHIAT)"
+    lat: 1.309065
+    lng: 103.902818
+    type: "French steakhouse restaurant"
+    price: "$40–90"
+    rating: 4.5
+    reviews: 3677
+    address: "333 Joo Chiat Road, Singapore"
   - name: "Yappari Steak Singapore (Northpoint City)"
     lat: 1.428133
     lng: 103.836245
@@ -1313,6 +2326,14 @@ food:
     reviews: 455
     address: "930, Yishun Avenue 2, Yishun, Singapore, 769098"
     approx: "Northpoint City"
+  - name: "Little Pond 小鱼塘@Vivo City"
+    lat: 1.265189
+    lng: 103.822089
+    type: "Chinese"
+    price: "$20–30"
+    rating: 4.8
+    reviews: 994
+    address: "VivoCity, 1 HarbourFront Walk, Singapore"
   - name: "Little Pond 小鱼塘@One Holland Village"
     lat: 1.311065
     lng: 103.794207
@@ -1358,6 +2379,14 @@ food:
     reviews: 4988
     address: "930, Yishun Avenue 2, Yishun, Singapore, 769098"
     approx: "Northpoint City"
+  - name: "SMAC BBQ (Tanjong Pagar) 木炭串烧（丹戎巴葛）"
+    lat: 1.279789
+    lng: 103.842352
+    type: "Barbecue"
+    price: "$20–30"
+    rating: 4.7
+    reviews: 363
+    address: "78 Neil Road, Singapore"
   - name: "Yakiniku Don-Don"
     lat: 1.278331
     lng: 103.843692
@@ -1374,6 +2403,37 @@ food:
     reviews: 1378
     address: "50, Jurong Gateway Road, West Region, Singapore, 608549"
     approx: "JEM"
+  - name: "Huapopot hotpot花婆婆火锅串串（Jurong east)"
+    lat: 1.330235
+    lng: 103.744317
+    type: "Hot Pot"
+    price: "$20–60"
+    rating: 4.9
+    reviews: 1816
+    address: "Vision Exchange, 2 Venture Drive, Singapore"
+  - name: "Culina at COMO Dempsey"
+    lat: 1.305209
+    lng: 103.810340
+    type: "Bistro"
+    price: "$40–100"
+    rating: 4.3
+    reviews: 1265
+    address: "COMO Dempsey (Block 15), 15 Dempsey Road, Singapore"
+  - name: "Sunrise Cafe"
+    lat: -37.803862
+    lng: 144.977217
+    type: "Vietnamese"
+    price: "A$1–20"
+    rating: 4.8
+    reviews: 153
+    address: "121 Brunswick Street, Fitzroy, Melbourne"
+  - name: "Gelato Messina Fitzroy"
+    lat: -37.801865
+    lng: 144.983465
+    type: "Ice Cream"
+    rating: 4.6
+    reviews: 2192
+    address: "237 Smith Street, Fitzroy VIC, Melbourne"
   - name: "Sir Charles Cafe"
     lat: -37.798258
     lng: 144.978926
@@ -1382,6 +2442,40 @@ food:
     rating: 4.4
     reviews: 915
     address: "121, Johnston Street, Fitzroy, Melbourne, 3065"
+  - name: "Live Twice"
+    lat: 1.278720
+    lng: 103.840836
+    type: "Cocktail bar"
+    price: "$40–100"
+    rating: 4.6
+    reviews: 354
+    address: "20 Bukit Pasoh Road, Singapore"
+    approx: "the street it is on, Bukit Pasoh Road"
+  - name: "Kivoli"
+    lat: 1.302897
+    lng: 103.791962
+    type: "Cafe"
+    price: "$1–10"
+    rating: 4.9
+    reviews: 227
+    address: "70 Biopolis Street, Singapore"
+  - name: "The Public Izakaya"
+    lat: 1.274913
+    lng: 103.843614
+    type: "Izakaya"
+    price: "$30–90"
+    rating: 4.2
+    reviews: 1435
+    address: "100AM Mall, 100 Tras Street, Singapore"
+    approx: "100AM Mall"
+  - name: "Hong Kong Yuan Lang Chicken Master"
+    lat: 1.282269
+    lng: 103.843149
+    type: "Hawker Stall"
+    price: "$1–10"
+    rating: 4.2
+    reviews: 70
+    address: "Chinatown Complex Food Centre, 335 Smith Street, Singapore"
   - name: "BBQ Box (Chinatown)"
     lat: 1.282018
     lng: 103.845033
@@ -1390,6 +2484,23 @@ food:
     rating: 4.5
     reviews: 1278
     address: "262, South Bridge Road, Outram, Singapore, 058811"
+  - name: "Casa Vostra - Jem"
+    lat: 1.333296
+    lng: 103.743391
+    type: "Italian"
+    price: "$20–40"
+    rating: 4.5
+    reviews: 1822
+    address: "Jem, 50 Jurong Gateway Road, Singapore"
+    approx: "Jem"
+  - name: "VUE"
+    lat: 1.282968
+    lng: 103.852869
+    type: "Fine Dining"
+    price: "$100+"
+    rating: 4.7
+    reviews: 1741
+    address: "OUE Bayfront, 50 Collyer Quay, Singapore"
   - name: "Under Der Linden"
     lat: 1.294367
     lng: 103.795950
