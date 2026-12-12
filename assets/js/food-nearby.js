@@ -19,6 +19,12 @@
   var ZOOM_MIN_KM = 0.2;
   var ZOOM_MAX_KM = 40; // a little past FAR_KM, so the nearest place can always be brought onto the map
   var ZOOM_STEP = 1.5; // one press of + or -
+  var REACH = 1.7; // places this far past the edge are packed too, so zooming out has something to bring into view
+  var SETTLE_MS = 120; // the zoom has to rest this long before the bubbles pack themselves again
+  var EASE_MS = 460; // how long they then take to ease into their new places
+  var HOLD_IN = 1.9; // zoomed in or out by more than this since the last packing, they pack again without waiting
+  var HOLD_OUT = 0.55;
+  var GLIDE = { step: 18, wheel: 30, pinch: 48 }; // how briskly the picture catches up with the zoom asked for
   var FIT_COUNT = 5; // with a location, the map opens wide enough to hold this many places
   var BROWSE_KM = 3; // without one, it opens on the thickest cluster at this zoom
   var FAR_KM = 30; // farther than this from every place, the visitor's position is not a useful centre
@@ -325,21 +331,28 @@
   // from east, so 90 is the bottom of the ring. With every place taken it settles for the first one on the map.
   var RING_SPOTS = [90, 270, 135, 45, 225, 315, 180, 0];
 
+  // The point at one angle on a ring, or null if a label of that width would not fit on the map there.
+  function ringAt(r, deg, half, width) {
+    var w = (width || 40) / 2 + 6;
+    var angle = (deg * Math.PI) / 180;
+    var x = Math.round(r * Math.cos(angle) * 10) / 10 + 0; // + 0 turns a negative zero into zero
+    var y = Math.round(r * Math.sin(angle) * 10) / 10 + 0;
+    if (Math.abs(x) + w > half.x || y + 34 > half.y || y - 12 < -half.y) return null;
+    if (x + w > half.x - 40 && y < -half.y + 46) return null;
+    return { x: x, y: y };
+  }
+
   function ringSpot(r, half, width, blockers) {
     var w = (width || 40) / 2 + 6;
     var fallback = null;
     for (var i = 0; i < RING_SPOTS.length; i++) {
-      var angle = (RING_SPOTS[i] * Math.PI) / 180;
-      var x = Math.round(r * Math.cos(angle) * 10) / 10 + 0; // + 0 turns a negative zero into zero
-      var y = Math.round(r * Math.sin(angle) * 10) / 10 + 0;
-      if (Math.abs(x) + w > half.x || y + 34 > half.y || y - 12 < -half.y) continue;
-      if (x + w > half.x - 40 && y < -half.y + 46) continue;
-      var spot = { x: x, y: y };
+      var spot = ringAt(r, RING_SPOTS[i], half, width);
+      if (!spot) continue;
       if (!fallback) fallback = spot;
       var clear = true;
       for (var k = 0; blockers && k < blockers.length; k++) {
         var block = blockers[k];
-        if (Math.abs(block.x - x) < w + block.r - 4 && Math.abs(block.y - y) < 8 + block.r) {
+        if (Math.abs(block.x - spot.x) < w + block.r - 4 && Math.abs(block.y - spot.y) < 8 + block.r) {
           clear = false;
           break;
         }
@@ -398,7 +411,24 @@
       group: null, // ids of the places in the bubble whose card is open
       fixed: false, // true while the page is pinned to the window and does not scroll
     };
-    var view = { located: false, farKm: null, all: [], pins: {}, nodes: [], order: [], hoverId: null, half: { x: HALF, y: HALF }, inView: 0 };
+    var view = {
+      located: false,
+      farKm: null,
+      all: [],
+      pins: {}, // place id -> the dot or bubble in view that holds it
+      nodes: [], // the dots and bubbles in view
+      marks: [], // those, and the ones packed just past the edge
+      ghosts: [], // marks on their way out
+      spots: {}, // where each ring's label sits, kept while the map is moving
+      order: [],
+      hoverId: null,
+      half: { x: HALF, y: HALF },
+      inView: 0,
+      drawKm: BROWSE_KM, // the zoom the picture is at; it glides towards state.viewKm
+      layoutKm: BROWSE_KM, // the zoom the bubbles were last packed for
+    };
+    // Without motion the map simply redraws at each zoom level.
+    var MOTION = !!win.matchMedia && !win.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     function el(tag, cls, text) {
       var node = doc.createElement(tag);
@@ -530,6 +560,21 @@
 
     /* ---------- map ---------- */
 
+    // The drawing is kept in layers, bottom to top, so each can be redrawn without disturbing the others.
+    var backLayer = svgEl("g", { class: "nb-back" });
+    var ghostLayer = svgEl("g", { class: "nb-ghosts", "aria-hidden": "true" });
+    var markLayer = svgEl("g", { class: "nb-marks" });
+    var centreLayer = svgEl("g", { class: "nb-centre", "aria-hidden": "true" });
+    var activeLayer = svgEl("g", { class: "nb-active", "aria-hidden": "true" });
+    var haloEl = svgEl("circle", { class: "nb-active-halo", r: PIN_R + 5, visibility: "hidden" });
+    var nameEl = svgEl("text", { class: "nb-active-label", visibility: "hidden" });
+    activeLayer.appendChild(haloEl);
+    activeLayer.appendChild(nameEl);
+    clear(svg);
+    [backLayer, ghostLayer, markLayer, centreLayer, activeLayer].forEach(function (layer) {
+      svg.appendChild(layer);
+    });
+
     // Half the width and height of the drawing in SVG units. The shorter side is always HALF;
     // a wider or taller box simply shows more of the map on that side.
     function viewHalf() {
@@ -539,27 +584,56 @@
       return w >= h ? { x: (HALF * w) / h, y: HALF } : { x: HALF, y: (HALF * h) / w };
     }
 
-    function renderMap() {
-      var focusedId = null;
+    function focusedPin() {
       var focused = doc.activeElement;
-      if (focused && focused !== svg && svg.contains(focused) && focused.getAttribute) focusedId = focused.getAttribute("data-id");
+      return focused && focused !== svg && svg.contains(focused) && focused.getAttribute ? focused.getAttribute("data-id") : null;
+    }
 
-      clear(svg);
-      view.pins = {};
-      view.nodes = [];
-      view.order = [];
-      view.hoverId = null;
-      var half = viewHalf();
-      view.half = half;
+    function refocus(id) {
+      if (id && view.pins[id] && view.pins[id].el.focus) view.pins[id].el.focus();
+    }
+
+    /* Draws the whole map afresh at the zoom asked for, with nothing in motion. */
+    function renderMap() {
+      var focusedId = focusedPin();
+      view.half = viewHalf();
+      view.drawKm = state.viewKm;
+      glide.v = 0;
+      ease.from = null;
+      clear(ghostLayer);
+      view.ghosts = [];
+      view.spots = {};
       var scale = MAP_R / state.viewKm; // SVG units per km
-      var reach = Math.sqrt(half.x * half.x + half.y * half.y);
+      buildMarks(pack(scale), scale);
 
-      // Every place close enough to the drawing to matter, nearest first.
+      clear(centreLayer);
+      centreLayer.setAttribute("class", "nb-centre" + (view.located ? " is-you" : ""));
+      if (view.located) {
+        centreLayer.appendChild(svgEl("circle", { class: "nb-pulse", r: 14 }));
+        centreLayer.appendChild(svgEl("circle", { class: "nb-you", r: 5 }));
+        centreLayer.appendChild(svgEl("text", { class: "nb-you-label", x: 0, y: -10 }, "You"));
+      } else {
+        centreLayer.appendChild(svgEl("path", { class: "nb-cross", d: "M-6 0 H6 M0 -6 V6" }));
+      }
+
+      paint(true);
+      paintActive();
+      setTabStop();
+      renderZoom();
+      renderTally();
+      refocus(focusedId);
+    }
+
+    // Packs the places for one zoom level into dots and bubbles, nearest first, none covering another.
+    function pack(scale) {
+      var half = view.half;
       var points = [];
+      var near = 0;
       view.all.forEach(function (item) {
         var x = item.off.x * scale;
         var y = -item.off.y * scale;
-        if (Math.abs(x) > half.x + 30 || Math.abs(y) > half.y + 30) return;
+        if (Math.abs(x) > half.x * REACH + 30 || Math.abs(y) > half.y * REACH + 30) return;
+        if (Math.abs(x) <= half.x + 30 && Math.abs(y) <= half.y + 30) near += 1;
         var band = 0;
         if (view.located) {
           band = bandIndex(item.km);
@@ -569,7 +643,7 @@
         points.push({ x: x, y: y, cat: item.place.cat, band: band, item: item });
       });
       // A crowded map merges dots that would sit on top of each other; a sparse one keeps every dot.
-      var mergeDist = Math.min(MERGE_MAX, Math.max(0, (points.length - MERGE_FROM) * 0.4));
+      var mergeDist = Math.min(MERGE_MAX, Math.max(0, (near - MERGE_FROM) * 0.4));
       var nodes = gather(points, mergeDist);
       for (var attempt = 0; attempt < 6; attempt++) {
         layOut(nodes, scale);
@@ -579,23 +653,53 @@
         node.items.sort(function (a, b) {
           return a.km - b.km;
         });
+        node.shown = Math.abs(node.x) <= half.x - PIN_R - 2 && Math.abs(node.y) <= half.y - PIN_R - 2;
       });
-      var shown = nodes.filter(function (node) {
-        return Math.abs(node.x) <= half.x - PIN_R - 2 && Math.abs(node.y) <= half.y - PIN_R - 2;
-      });
-      view.inView = 0;
-      shown.forEach(function (node) {
-        view.inView += node.items.length;
-      });
+      return nodes;
+    }
 
-      // Ring labels go where no dot will cover them, and keep clear of each other.
-      var blockers = shown.slice();
-      if (view.located) blockers.push(YOU);
+    // Puts a freshly packed set of dots and bubbles on the map, in place of the last.
+    function buildMarks(nodes, scale) {
+      clear(markLayer);
+      view.pins = {};
+      view.nodes = [];
+      view.marks = [];
+      view.hoverId = null;
+      view.inView = 0;
+      // Drawn furthest first, so the nearest dots end up on top.
+      for (var n = nodes.length - 1; n >= 0; n--) drawPin(nodes[n], scale);
+      view.order = [];
+      nodes.forEach(function (node) {
+        if (!node.shown) return;
+        view.inView += node.items.length;
+        view.order.push(node.items[0].place.id);
+      });
+      view.layoutKm = state.viewKm;
+    }
+
+    /* The rings, their labels and the north arrow. Cheap enough to redraw on every frame of a zoom. */
+    function drawBack(scale, atRest) {
+      var half = view.half;
+      var reach = Math.sqrt(half.x * half.x + half.y * half.y);
+      clear(backLayer);
+
+      // At rest a label goes where no dot covers it. While the map is moving it keeps the place it had, so that
+      // it rides its ring instead of hopping about.
+      var blockers = [];
+      if (atRest) {
+        view.nodes.forEach(function (mark) {
+          blockers.push({ x: mark.kx * scale, y: mark.ky * scale, r: mark.kr * scale });
+        });
+        if (view.located) blockers.push(YOU);
+      }
+      var spots = {};
       var labels = [];
-      function label(cls, band, r, text, perChar) {
+      function label(key, cls, band, r, text, perChar) {
         var width = text.length * perChar;
-        var spot = ringSpot(r, half, width, blockers);
+        var spot = !atRest && view.spots[key] != null ? ringAt(r, view.spots[key], half, width) : null;
+        if (!spot) spot = ringSpot(r, half, width, blockers);
         if (!spot) return;
+        spots[key] = (Math.round((Math.atan2(spot.y, spot.x) * 180) / Math.PI) + 360) % 360;
         var attrs = { class: cls, x: spot.x.toFixed(1), y: (spot.y + 3.5).toFixed(1) };
         if (band) attrs["data-band"] = band;
         labels.push(svgEl("text", attrs, text));
@@ -607,60 +711,58 @@
         for (var b = BANDS.length - 1; b >= 0; b--) {
           var zr = BANDS[b].km * scale;
           if (zr < 3) continue;
-          svg.appendChild(svgEl("circle", { class: "nb-zone", "data-band": BANDS[b].id, r: zr.toFixed(1) }));
-          if (zr >= 28) label("nb-zone-label", BANDS[b].id, zr, BANDS[b].ring, 6.4);
+          backLayer.appendChild(svgEl("circle", { class: "nb-zone", "data-band": BANDS[b].id, r: zr.toFixed(1) }));
+          if (zr >= 28) label(BANDS[b].id, "nb-zone-label", BANDS[b].id, zr, BANDS[b].ring, 6.4);
         }
       }
 
-      svg.appendChild(svgEl("line", { class: "nb-axis", x1: -half.x, y1: 0, x2: half.x, y2: 0 }));
-      svg.appendChild(svgEl("line", { class: "nb-axis", x1: 0, y1: -half.y, x2: 0, y2: half.y }));
+      backLayer.appendChild(svgEl("line", { class: "nb-axis", x1: -half.x, y1: 0, x2: half.x, y2: 0 }));
+      backLayer.appendChild(svgEl("line", { class: "nb-axis", x1: 0, y1: -half.y, x2: 0, y2: half.y }));
 
       // Plain dotted rings give the scale wherever the travel rings do not already.
-      var step = niceStep(state.viewKm / 3);
+      var viewKm = MAP_R / scale;
+      var step = niceStep(viewKm / 3);
       for (var k = 1; k <= 8; k++) {
         var ringKm = step * k;
         var rr = ringKm * scale;
         if (rr > reach) break;
         if (view.located && ringKm > WALK_KM * 0.6 && ringKm < TAXI_KM * 1.6) continue;
-        svg.appendChild(svgEl("circle", { class: "nb-ring", r: rr.toFixed(1) }));
-        label("nb-ring-label", null, rr, formatRing(ringKm), 5.2);
+        backLayer.appendChild(svgEl("circle", { class: "nb-ring", r: rr.toFixed(1) }));
+        label("km" + ringKm, "nb-ring-label", null, rr, formatRing(ringKm), 5.2);
       }
       labels.forEach(function (node) {
-        svg.appendChild(node);
+        backLayer.appendChild(node);
       });
+      view.spots = spots;
 
       var north = svgEl("g", { class: "nb-north", transform: "translate(" + (half.x - 22).toFixed(1) + " " + (-half.y + 24).toFixed(1) + ")", "aria-hidden": "true" });
       north.appendChild(svgEl("path", { d: "M0 -11 L5 2 L0 -1 L-5 2 Z" }));
       north.appendChild(svgEl("text", { x: 0, y: 14 }, "N"));
-      svg.appendChild(north);
+      backLayer.appendChild(north);
+    }
 
-      // Drawn furthest first, so the nearest dots end up on top.
-      for (var n = shown.length - 1; n >= 0; n--) drawPin(shown[n]);
-      view.order = shown.map(function (node) {
-        return node.items[0].place.id;
+    // Puts one dot or bubble where it currently is. Each keeps its place and size in km, so that a change of
+    // zoom alone moves and sizes every one of them together, like a picture being enlarged.
+    function place(mark, scale) {
+      mark.dx = mark.cx * scale;
+      mark.dy = mark.cy * scale;
+      mark.dr = mark.cr * scale;
+      var grow = mark.dr / mark.r;
+      mark.el.setAttribute("transform", "translate(" + mark.dx.toFixed(1) + " " + mark.dy.toFixed(1) + ")" + (Math.abs(grow - 1) > 0.004 ? " scale(" + grow.toFixed(3) + ")" : ""));
+      if (mark.co < 0.995) mark.el.setAttribute("opacity", Math.max(0, mark.co).toFixed(2));
+      else mark.el.removeAttribute("opacity");
+    }
+
+    function paint(atRest) {
+      var scale = MAP_R / view.drawKm;
+      drawBack(scale, atRest);
+      view.marks.forEach(function (mark) {
+        place(mark, scale);
       });
-
-      // The visitor's own mark goes over the dots; the packing keeps them off it.
-      var centre = svgEl("g", { class: "nb-centre" + (view.located ? " is-you" : ""), "aria-hidden": "true" });
-      if (view.located) {
-        centre.appendChild(svgEl("circle", { class: "nb-pulse", r: 14 }));
-        centre.appendChild(svgEl("circle", { class: "nb-you", r: 5 }));
-        centre.appendChild(svgEl("text", { class: "nb-you-label", x: 0, y: -10 }, "You"));
-      } else {
-        centre.appendChild(svgEl("path", { class: "nb-cross", d: "M-6 0 H6 M0 -6 V6" }));
-      }
-      svg.appendChild(centre);
-
-      var active = svgEl("g", { class: "nb-active", "aria-hidden": "true" });
-      active.appendChild(svgEl("circle", { class: "nb-active-halo", r: PIN_R + 5 }));
-      active.appendChild(svgEl("text", { class: "nb-active-label" }));
-      svg.appendChild(active);
-      paintActive();
-      setTabStop();
-      renderZoom();
-      renderTally();
-
-      if (focusedId && view.pins[focusedId] && view.pins[focusedId].el.focus) view.pins[focusedId].el.focus();
+      view.ghosts.forEach(function (mark) {
+        place(mark, scale);
+      });
+      placeActive();
     }
 
     // The room kept clear for the visitor's own dot and the word over it.
@@ -720,34 +822,38 @@
       });
     }
 
-    function drawPin(node) {
+    function drawPin(node, scale) {
       var first = node.items[0];
       var count = node.items.length;
       var key = first.place.id;
       var cat = node.cat;
+      var size = node.r;
       var ids = node.items.map(function (item) {
         return item.place.id;
       });
-      var where = view.located ? formatDistance(first.km) + " " + COMPASS_WORDS[compassIndex(first.off.x, first.off.y)] : "";
-      var label;
-      if (count === 1) {
-        label = first.place.name + ", " + CAT_NAMES[cat] + (where ? ", " + where : "");
+      var pin;
+      if (node.shown) {
+        var where = view.located ? formatDistance(first.km) + " " + COMPASS_WORDS[compassIndex(first.off.x, first.off.y)] : "";
+        var label;
+        if (count === 1) {
+          label = first.place.name + ", " + CAT_NAMES[cat] + (where ? ", " + where : "");
+        } else {
+          label = count + " " + CAT_NAMES[cat] + " places close together" + (where ? ", about " + where : "");
+        }
+        pin = svgEl("g", {
+          class: "nb-pin" + (count > 1 ? " is-group" : ""),
+          tabindex: "-1",
+          role: "button",
+          "aria-label": label,
+          "data-id": key,
+          "data-cat": cat,
+          "data-count": count,
+        });
+        pin.appendChild(svgEl("circle", { class: "nb-pin-hit", r: Math.max(11, size + 3) }));
       } else {
-        label = count + " " + CAT_NAMES[cat] + " places close together" + (where ? ", about " + where : "");
+        // Past the edge of the map: drawn so that zooming out brings it into view, but not yet something to press.
+        pin = svgEl("g", { class: "nb-far", "data-cat": cat, "aria-hidden": "true" });
       }
-
-      var pin = svgEl("g", {
-        class: "nb-pin" + (count > 1 ? " is-group" : ""),
-        transform: "translate(" + node.x.toFixed(1) + " " + node.y.toFixed(1) + ")",
-        tabindex: "-1",
-        role: "button",
-        "aria-label": label,
-        "data-id": key,
-        "data-cat": cat,
-        "data-count": count,
-      });
-      var size = node.r;
-      pin.appendChild(svgEl("circle", { class: "nb-pin-hit", r: Math.max(11, size + 3) }));
       // Shape as well as colour tells the two lists apart: food is round, coffee is square.
       if (cat === "coffee") {
         pin.appendChild(
@@ -757,6 +863,20 @@
         pin.appendChild(svgEl("circle", { class: "nb-pin-dot", r: size.toFixed(1) }));
       }
       if (count > 1) pin.appendChild(svgEl("text", { class: "nb-pin-no", x: 0, y: 0 }, String(count)));
+      markLayer.appendChild(pin);
+
+      // x, y and r are where the packing put it, in SVG units at that zoom; k* is the same in km, c* is where it
+      // is drawn right now and f* where its current move began; o is how solid it is.
+      var mark = { key: key, x: node.x, y: node.y, r: size, el: pin, name: count === 1 ? first.place.name : count + " places", cat: cat, ids: ids, shown: node.shown };
+      mark.kx = mark.cx = mark.fx = node.x / scale;
+      mark.ky = mark.cy = mark.fy = node.y / scale;
+      mark.kr = mark.cr = mark.fr = size / scale;
+      mark.ko = mark.co = mark.fo = 1;
+      mark.dx = node.x;
+      mark.dy = node.y;
+      mark.dr = size;
+      view.marks.push(mark);
+      if (!node.shown) return;
 
       function open(moveFocus) {
         if (count === 1) select(state.activeId === key && !moveFocus ? null : key, moveFocus);
@@ -789,12 +909,10 @@
       pin.addEventListener("mouseleave", name(false));
       pin.addEventListener("focus", name(true));
       pin.addEventListener("blur", name(false));
-      svg.appendChild(pin);
 
-      var info = { key: key, x: node.x, y: node.y, r: size, el: pin, name: count === 1 ? first.place.name : count + " places", cat: cat, ids: ids };
-      view.nodes.push(info);
+      view.nodes.push(mark);
       ids.forEach(function (id) {
-        view.pins[id] = info; // every place leads to the dot or bubble it is drawn in
+        view.pins[id] = mark; // every place leads to the dot or bubble it is drawn in
       });
     }
 
@@ -810,28 +928,30 @@
 
     /* Marks the open place with a halo, and names it or whichever dot is under the pointer. */
     function paintActive() {
-      var layer = svg.querySelector(".nb-active");
-      if (!layer) return;
       var open = openNode();
       view.nodes.forEach(function (node) {
         node.el.classList.toggle("is-active", node === open);
       });
-      var halo = layer.querySelector(".nb-active-halo");
-      var label = layer.querySelector(".nb-active-label");
+      placeActive();
+    }
+
+    // The halo and the name follow their dot wherever it is drawn at the moment.
+    function placeActive() {
+      var open = openNode();
       if (open) {
-        halo.removeAttribute("visibility");
-        halo.setAttribute("cx", open.x.toFixed(1));
-        halo.setAttribute("cy", open.y.toFixed(1));
-        halo.setAttribute("r", (open.r + 5).toFixed(1));
-        layer.setAttribute("data-cat", open.cat);
+        haloEl.removeAttribute("visibility");
+        haloEl.setAttribute("cx", open.dx.toFixed(1));
+        haloEl.setAttribute("cy", open.dy.toFixed(1));
+        haloEl.setAttribute("r", (open.dr + 5).toFixed(1));
+        activeLayer.setAttribute("data-cat", open.cat);
       } else {
-        halo.setAttribute("visibility", "hidden");
+        haloEl.setAttribute("visibility", "hidden");
       }
       var hover = view.hoverId ? view.pins[view.hoverId] : null;
       var named = hover || open;
       if (!named) {
-        label.setAttribute("visibility", "hidden");
-        label.textContent = "";
+        nameEl.setAttribute("visibility", "hidden");
+        nameEl.textContent = "";
         return;
       }
       var text = named.name;
@@ -839,12 +959,12 @@
         var item = findShown(state.activeId);
         if (item) text = item.place.name;
       }
-      label.removeAttribute("visibility");
-      var above = named.y - (named.r + 16) > -view.half.y;
-      label.setAttribute("x", named.x.toFixed(1));
-      label.setAttribute("y", (above ? named.y - (named.r + 7) : named.y + named.r + 15).toFixed(1));
-      label.setAttribute("text-anchor", named.x > view.half.x - 70 ? "end" : named.x < -view.half.x + 70 ? "start" : "middle");
-      label.textContent = shorten(text, 26);
+      nameEl.removeAttribute("visibility");
+      var above = named.dy - (named.dr + 16) > -view.half.y;
+      nameEl.setAttribute("x", named.dx.toFixed(1));
+      nameEl.setAttribute("y", (above ? named.dy - (named.dr + 7) : named.dy + named.dr + 15).toFixed(1));
+      nameEl.setAttribute("text-anchor", named.dx > view.half.x - 70 ? "end" : named.dx < -view.half.x + 70 ? "start" : "middle");
+      nameEl.textContent = shorten(text, 26);
     }
 
     // One dot takes part in the Tab order (the open one, else the nearest); arrow keys reach the rest.
@@ -912,7 +1032,7 @@
         button.appendChild(ring);
         button.appendChild(el("span", null, band.ring));
         button.addEventListener("click", function () {
-          setZoom(tierZoom(index));
+          setZoom(tierZoom(index), GLIDE.step);
         });
         tiersEl.appendChild(button);
       });
@@ -920,25 +1040,204 @@
 
     /* ---------- zoom ---------- */
 
-    function setZoom(km) {
-      var next = clampZoom(km);
-      if (next === state.viewKm) return;
-      var lost = doc.activeElement;
-      state.viewKm = next;
-      renderMap();
-      // A button that has just reached its limit is disabled, which would drop the keyboard focus.
-      if ((lost === zoomInBtn || lost === zoomOutBtn) && lost.disabled) zoomRange.focus();
-    }
-
-    // Wheel and pinch fire many times a second; redraw once per frame at most.
-    var queuedKm = null;
-    var frame = 0;
+    // A zoom happens in two parts. First the picture itself glides to the zoom asked for: every dot and bubble
+    // grows or shrinks and moves with it, exactly as drawn, so nothing jostles while the map is being worked.
+    // Then, once the zoom has rested, the bubbles are packed for the new scale and ease over to it.
+    var glide = { v: 0, rate: 0 }; // speed of the picture's zoom, and how hard it is pulled to the zoom asked for
+    var ease = { from: null }; // when the bubbles last set off for new places
+    var motion = { frame: 0, last: null, touched: false, zoomedAt: 0 };
     var nextFrame =
       win.requestAnimationFrame ||
       function (fn) {
         return win.setTimeout(fn, 16);
       };
-    function queueZoom(km) {
+
+    // rate says how the picture gets there: a number glides, quicker the higher; nothing at all follows at once.
+    function setZoom(km, rate) {
+      var next = clampZoom(km);
+      if (next === state.viewKm) return;
+      var lost = doc.activeElement;
+      state.viewKm = next;
+      if (MOTION) {
+        glide.rate = rate || 0;
+        motion.touched = true;
+        renderZoom();
+        wake();
+      } else {
+        renderMap();
+      }
+      // A button that has just reached its limit is disabled, which would drop the keyboard focus.
+      if ((lost === zoomInBtn || lost === zoomOutBtn) && lost.disabled) zoomRange.focus();
+    }
+
+    function wake() {
+      if (!motion.frame) motion.frame = nextFrame(tick);
+    }
+
+    // Moves the picture's zoom towards the one asked for, as a spring that never overshoots: it gathers speed,
+    // then slows into place. Says whether the picture moved.
+    function stepGlide(dt) {
+      if (view.drawKm === state.viewKm) {
+        glide.v = 0;
+        return false;
+      }
+      if (glide.rate) {
+        var gap = Math.log(view.drawKm / state.viewKm);
+        var decay = Math.exp(-glide.rate * dt);
+        var pull = glide.v + glide.rate * gap;
+        var left = (gap + pull * dt) * decay;
+        glide.v = (glide.v - pull * glide.rate * dt) * decay;
+        if (Math.abs(left) > 0.0015 || Math.abs(glide.v) > 0.02) {
+          view.drawKm = state.viewKm * Math.exp(left);
+          return true;
+        }
+      }
+      view.drawKm = state.viewKm;
+      glide.v = 0;
+      return true;
+    }
+
+    // Packs the bubbles for the zoom asked for and sets each off from where it is drawn now.
+    function repack(now) {
+      var focusedId = focusedPin();
+      var old = view.marks;
+      var before = {};
+      old.forEach(function (mark) {
+        mark.heir = null;
+        mark.voter = null;
+        mark.ids.forEach(function (id) {
+          before[id] = mark;
+        });
+      });
+      clear(ghostLayer);
+      view.ghosts = [];
+      var scale = MAP_R / state.viewKm;
+      buildMarks(pack(scale), scale);
+
+      // Each new bubble descends from the old one that held most of its places; each old one hands its place
+      // and size on to the descendant that took most of its own.
+      var after = {};
+      view.marks.forEach(function (mark) {
+        var parent = null;
+        var most = 0;
+        mark.ids.forEach(function (id) {
+          after[id] = mark;
+          var was = before[id];
+          if (!was) return;
+          was.votes = was.voter === mark ? was.votes + 1 : 1;
+          was.voter = mark;
+          if (was.votes > most) {
+            most = was.votes;
+            parent = was;
+          }
+        });
+        mark.parent = parent;
+        mark.share = most;
+        if (parent && (!parent.heir || most > parent.heir.share)) parent.heir = mark;
+      });
+      view.marks.forEach(function (mark) {
+        var parent = mark.parent;
+        mark.parent = null;
+        if (parent && parent.heir === mark) {
+          mark.fx = parent.cx; // carries straight on from the old bubble
+          mark.fy = parent.cy;
+          mark.fr = parent.cr;
+          mark.fo = parent.co;
+        } else if (parent) {
+          mark.fx = parent.cx; // splits off: grows out from inside the old bubble
+          mark.fy = parent.cy;
+          mark.fr = Math.min(parent.cr, mark.kr) * 0.7;
+          mark.fo = 0;
+        } else {
+          mark.fo = 0; // new to the map: fades in where it belongs
+        }
+        mark.cx = mark.fx;
+        mark.cy = mark.fy;
+        mark.cr = mark.fr;
+        mark.co = mark.fo;
+      });
+      // An old bubble with no heir slips into the one that took its places, or simply fades where it is.
+      old.forEach(function (mark) {
+        if (mark.heir) return;
+        var into = after[mark.ids[0]];
+        mark.fx = mark.cx;
+        mark.fy = mark.cy;
+        mark.fr = mark.cr;
+        mark.fo = mark.co;
+        mark.kx = into ? into.kx : mark.cx;
+        mark.ky = into ? into.ky : mark.cy;
+        mark.kr = into ? mark.cr * 0.6 : mark.cr;
+        mark.ko = 0;
+        mark.slow = !into;
+        mark.el.setAttribute("class", mark.el.getAttribute("class").replace("nb-pin", "nb-far").replace(" is-active", ""));
+        mark.el.setAttribute("aria-hidden", "true");
+        mark.el.removeAttribute("tabindex");
+        mark.el.removeAttribute("role");
+        mark.el.removeAttribute("data-id");
+        ghostLayer.appendChild(mark.el);
+        view.ghosts.push(mark);
+      });
+      ease.from = now;
+
+      paintActive();
+      setTabStop();
+      renderTally();
+      refocus(focusedId);
+    }
+
+    // Carries every bubble a little further towards its new place. Says whether any is still on its way.
+    function stepEase(now) {
+      if (ease.from == null) return false;
+      var t = Math.min(1, Math.max(0, (now - ease.from) / EASE_MS));
+      var e = 1 - Math.pow(1 - t, 3); // quick to set off, slow to arrive
+      function move(mark) {
+        mark.cx = mark.fx + (mark.kx - mark.fx) * e;
+        mark.cy = mark.fy + (mark.ky - mark.fy) * e;
+        mark.cr = mark.fr + (mark.kr - mark.fr) * e;
+        mark.co = mark.fo + (mark.ko - mark.fo) * (mark.slow ? t * t * t : Math.min(1, e * 1.6));
+      }
+      view.marks.forEach(move);
+      view.ghosts.forEach(move);
+      if (t < 1) return true;
+      clear(ghostLayer);
+      view.ghosts = [];
+      ease.from = null;
+      return false;
+    }
+
+    function tick(now) {
+      motion.frame = 0;
+      if (typeof now !== "number") now = Date.now();
+      var dt = motion.last == null ? 1 / 60 : Math.min(0.064, Math.max(0, (now - motion.last) / 1000));
+      motion.last = now;
+
+      var moved = stepGlide(dt);
+      if (moved || motion.touched) motion.zoomedAt = now;
+      motion.touched = false;
+
+      var packed = false;
+      if (view.layoutKm !== state.viewKm) {
+        var ratio = view.layoutKm / state.viewKm;
+        if (now - motion.zoomedAt >= SETTLE_MS || ratio > HOLD_IN || ratio < HOLD_OUT) {
+          repack(now);
+          packed = true;
+        }
+      }
+      var easing = stepEase(now);
+      var busy = moved || easing || view.layoutKm !== state.viewKm;
+      paint(packed || !busy);
+      if (busy) wake();
+      else motion.last = null;
+    }
+
+    // Without motion, wheel and pinch still fire many times a second; redraw once per frame at most.
+    var queuedKm = null;
+    var frame = 0;
+    function queueZoom(km, rate) {
+      if (MOTION) {
+        setZoom(km, rate);
+        return;
+      }
       queuedKm = clampZoom(km);
       if (frame) return;
       frame = nextFrame(function () {
@@ -1194,13 +1493,13 @@
     locateBtn.addEventListener("click", locate);
 
     zoomInBtn.addEventListener("click", function () {
-      setZoom(state.viewKm / ZOOM_STEP);
+      setZoom(state.viewKm / ZOOM_STEP, GLIDE.step);
     });
     zoomOutBtn.addEventListener("click", function () {
-      setZoom(state.viewKm * ZOOM_STEP);
+      setZoom(state.viewKm * ZOOM_STEP, GLIDE.step);
     });
     zoomRange.addEventListener("input", function () {
-      setZoom(sliderToZoom(Number(zoomRange.value)));
+      setZoom(sliderToZoom(Number(zoomRange.value)), GLIDE.wheel);
     });
 
     function inCard(event) {
@@ -1219,7 +1518,7 @@
         event.preventDefault();
         var delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
         delta = Math.max(-100, Math.min(100, delta));
-        queueZoom((queuedKm != null ? queuedKm : state.viewKm) * Math.exp(delta * (pinching ? 0.01 : 0.004)));
+        queueZoom((queuedKm != null ? queuedKm : state.viewKm) * Math.exp(delta * (pinching ? 0.01 : 0.004)), pinching ? GLIDE.pinch : GLIDE.wheel);
       },
       { passive: false }
     );
@@ -1273,13 +1572,13 @@
       var target = event.target;
       if (target && target.closest && target.closest(".nb-pin")) return;
       event.preventDefault();
-      setZoom(state.viewKm / ZOOM_STEP);
+      setZoom(state.viewKm / ZOOM_STEP, GLIDE.step);
     });
 
     mapEl.addEventListener("keydown", function (event) {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.key === "+" || event.key === "=") setZoom(state.viewKm / ZOOM_STEP);
-      else if (event.key === "-" || event.key === "_") setZoom(state.viewKm * ZOOM_STEP);
+      if (event.key === "+" || event.key === "=") setZoom(state.viewKm / ZOOM_STEP, GLIDE.step);
+      else if (event.key === "-" || event.key === "_") setZoom(state.viewKm * ZOOM_STEP, GLIDE.step);
     });
 
     // A click on the map itself, not on a dot, puts the card away.
@@ -1383,6 +1682,7 @@
     sliderToZoom: sliderToZoom,
     fitViewKm: fitViewKm,
     ringSpot: ringSpot,
+    ringAt: ringAt,
     densestCenter: densestCenter,
     relax: relax,
     gather: gather,
