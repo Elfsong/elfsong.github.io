@@ -107,13 +107,12 @@ _styles: >
     border-radius: 3px;
   }
   .nb-key[aria-pressed="false"] {
-    color: var(--global-text-color-light);
+    --nb-muted: color-mix(in srgb, var(--nb-accent) 45%, var(--global-text-color-light));
+    color: var(--nb-muted);
   }
   .nb-key[aria-pressed="false"] .nb-swatch {
+    border-color: var(--nb-muted);
     background: none;
-  }
-  .nb-key[aria-pressed="false"] .nb-key-name {
-    text-decoration: line-through;
   }
   .nb-key:hover {
     color: var(--nb-accent);
