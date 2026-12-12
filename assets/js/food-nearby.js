@@ -17,7 +17,9 @@
   var MAP_MIN_PX = 260; // a window too short to give the map this much height scrolls instead
   var PAGE_GAP = 12; // room left between the map and the footer
   var ZOOM_MIN_KM = 0.2;
-  var ZOOM_MAX_KM = 40; // a little past FAR_KM, so the nearest place can always be brought onto the map
+  var ZOOM_MAX_KM = 40; // the map always zooms out at least this far, and further only as far as there are places to show
+  var ZOOM_ROOM = 1.05; // at its furthest the map leaves this much room beyond the furthest place
+  var EARTH_KM = 20016; // half way round the world: nothing is further off than this
   var ZOOM_STEP = 1.5; // one press of + or -
   var REACH = 1.7; // places this far past the edge are packed too, so zooming out has something to bring into view
   var SETTLE_MS = 120; // the zoom has to rest this long before the bubbles pack themselves again
@@ -48,13 +50,19 @@
     return 6371.0088 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
   }
 
-  // East and north offset of p from center, in km. Flat-earth maths, fine at the scale of a city.
+  // East and north offset of p from center, in km: its true distance, in its true direction. Close by this is an
+  // ordinary street map; far off, every place still sits on the ring of its own distance, so nothing wraps round.
   function offsetKm(center, p) {
-    var dLng = p.lng - center.lng;
-    if (dLng > 180) dLng -= 360;
-    if (dLng < -180) dLng += 360;
-    var midLat = toRad((p.lat + center.lat) / 2);
-    return { x: dLng * 111.32 * Math.cos(midLat), y: (p.lat - center.lat) * 110.574 };
+    var km = distanceKm(center, p);
+    if (km < 1e-9) return { x: 0, y: 0 };
+    var lat1 = toRad(center.lat);
+    var lat2 = toRad(p.lat);
+    var dLng = toRad(p.lng - center.lng);
+    var east = Math.sin(dLng) * Math.cos(lat2);
+    var north = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+    var size = Math.sqrt(east * east + north * north);
+    if (size < 1e-12) return { x: 0, y: km }; // the far side of the world, where every way is the same
+    return { x: (km * east) / size, y: (km * north) / size };
   }
 
   function compassIndex(x, y) {
@@ -66,11 +74,15 @@
     var m = Math.max(10, Math.round((km * 1000) / 10) * 10);
     if (m < 1000) return m + " m";
     if (km < 10) return km.toFixed(1) + " km";
-    return Math.round(km) + " km";
+    return thousands(Math.round(km)) + " km";
+  }
+
+  function thousands(n) {
+    return String(n).replace(/\B(?=(\d{3})+$)/g, ",");
   }
 
   function formatRing(km) {
-    return km < 1 ? Math.round(km * 1000) + " m" : Math.round(km * 10) / 10 + " km";
+    return km < 1 ? Math.round(km * 1000) + " m" : km >= 1000 ? thousands(Math.round(km)) + " km" : Math.round(km * 10) / 10 + " km";
   }
 
   // The smallest of 1, 2, 5 times a power of ten that is not below km: spacing for the plain scale rings.
@@ -80,17 +92,24 @@
     return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pow;
   }
 
-  function clampZoom(km) {
-    return Math.min(ZOOM_MAX_KM, Math.max(ZOOM_MIN_KM, km));
+  // maxKm is how far out this map goes; left out, it is the least any map does.
+  function clampZoom(km, maxKm) {
+    return Math.min(maxKm || ZOOM_MAX_KM, Math.max(ZOOM_MIN_KM, km));
   }
 
   // The slider runs 0 (furthest out) to 100 (closest in), evenly in ratio rather than in km.
-  function zoomToSlider(km) {
-    return Math.round((1 - Math.log(clampZoom(km) / ZOOM_MIN_KM) / Math.log(ZOOM_MAX_KM / ZOOM_MIN_KM)) * 100);
+  function zoomToSlider(km, maxKm) {
+    return Math.round((1 - Math.log(clampZoom(km, maxKm) / ZOOM_MIN_KM) / Math.log((maxKm || ZOOM_MAX_KM) / ZOOM_MIN_KM)) * 100);
   }
 
-  function sliderToZoom(value) {
-    return clampZoom(ZOOM_MIN_KM * Math.pow(ZOOM_MAX_KM / ZOOM_MIN_KM, 1 - value / 100));
+  function sliderToZoom(value, maxKm) {
+    return clampZoom(ZOOM_MIN_KM * Math.pow((maxKm || ZOOM_MAX_KM) / ZOOM_MIN_KM, 1 - value / 100), maxKm);
+  }
+
+  // How far out a map of these places goes: far enough to bring the furthest of them onto it, and no further.
+  function zoomLimit(sortedKm) {
+    var far = sortedKm.length ? sortedKm[sortedKm.length - 1] : 0;
+    return Math.min(EARTH_KM, Math.max(ZOOM_MAX_KM, far * ZOOM_ROOM));
   }
 
   // The zoom that holds the FIT_COUNT nearest places with a little room to spare, never closer than floorKm.
@@ -305,10 +324,12 @@
   var WALK_KM = ((WALK_MIN + 0.5) * 80) / 1300; // the straight-line distance walkMinutes still rounds to WALK_MIN
   var TRANSIT_KM = 3;
   var TAXI_KM = 10;
+  // ring names the range on its button; arc is what is written along the ring itself, fullest wording first,
+  // with shorter ones for a ring drawn too small to carry it.
   var BANDS = [
-    { id: "walk", km: WALK_KM, ring: "Walk \u00b7 " + WALK_MIN + " min" },
-    { id: "transit", km: TRANSIT_KM, ring: "Bus / MRT \u00b7 " + TRANSIT_KM + " km" },
-    { id: "taxi", km: TAXI_KM, ring: "Taxi \u00b7 " + TAXI_KM + " km" },
+    { id: "walk", km: WALK_KM, ring: "Walk \u00b7 " + WALK_MIN + " min", arc: ["Walk \u00b7 " + WALK_MIN + " min \u00b7 " + formatDistance(WALK_KM), "Walk \u00b7 " + WALK_MIN + " min", "Walk"] },
+    { id: "transit", km: TRANSIT_KM, ring: "Bus / MRT \u00b7 " + TRANSIT_KM + " km", arc: ["Bus / MRT \u00b7 " + TRANSIT_KM + " km", "Bus / MRT"] },
+    { id: "taxi", km: TAXI_KM, ring: "Taxi \u00b7 " + TAXI_KM + " km", arc: ["Taxi \u00b7 " + TAXI_KM + " km", "Taxi"] },
   ];
 
   function bandIndex(km) {
@@ -326,33 +347,49 @@
     return BANDS[index].km * TIER_FIT;
   }
 
-  // Where on a ring of radius r its label goes: the first of these places round the ring that is on the map,
-  // clear of the controls along the bottom and the north arrow, and not under a dot. Angles run clockwise
-  // from east, so 90 is the bottom of the ring. With every place taken it settles for the first one on the map.
+  // A ring's label is written along the ring itself, in place of that stretch of the line. Where it goes: the
+  // first of these places round the ring where the whole stretch is on the map, clear of the controls along
+  // the bottom and the north arrow, and not under a dot. Angles run clockwise from east, so 90 is the bottom
+  // of the ring. With every place taken it settles for the first one on the map.
   var RING_SPOTS = [90, 270, 135, 45, 225, 315, 180, 0];
+  var RING_MIN = 24; // a ring drawn smaller than this carries no wording
+  var ARC_MAX = 1.45; // nor does wording go further round its ring than this, in radians
 
-  // The point at one angle on a ring, or null if a label of that width would not fit on the map there.
-  function ringAt(r, deg, half, width) {
-    var w = (width || 40) / 2 + 6;
+  function ringPoint(r, deg) {
     var angle = (deg * Math.PI) / 180;
-    var x = Math.round(r * Math.cos(angle) * 10) / 10 + 0; // + 0 turns a negative zero into zero
-    var y = Math.round(r * Math.sin(angle) * 10) / 10 + 0;
-    if (Math.abs(x) + w > half.x || y + 34 > half.y || y - 12 < -half.y) return null;
-    if (x + w > half.x - 40 && y < -half.y + 46) return null;
-    return { x: x, y: y };
+    return { x: r * Math.cos(angle), y: r * Math.sin(angle) };
+  }
+
+  // The middle of a label of the given width centred at one angle on a ring, or null if it would not fit there.
+  function ringAt(r, deg, half, width) {
+    var span = (width || 40) / r;
+    if (r < RING_MIN || span > ARC_MAX) return null;
+    var reach = ((span / 2) * 180) / Math.PI;
+    for (var i = -1; i <= 1; i++) {
+      var p = ringPoint(r, deg + i * reach);
+      if (Math.abs(p.x) > half.x - 10 || p.y > half.y - 30 || p.y < -half.y + 12) return null;
+      if (p.x > half.x - 46 && p.y < -half.y + 46) return null;
+    }
+    var mid = ringPoint(r, deg);
+    return { x: Math.round(mid.x * 10) / 10 + 0, y: Math.round(mid.y * 10) / 10 + 0 }; // + 0 turns a negative zero into zero
   }
 
   function ringSpot(r, half, width, blockers) {
-    var w = (width || 40) / 2 + 6;
+    var w = (width || 40) / 2;
     var fallback = null;
     for (var i = 0; i < RING_SPOTS.length; i++) {
       var spot = ringAt(r, RING_SPOTS[i], half, width);
       if (!spot) continue;
       if (!fallback) fallback = spot;
+      var at = (RING_SPOTS[i] * Math.PI) / 180;
       var clear = true;
       for (var k = 0; blockers && k < blockers.length; k++) {
         var block = blockers[k];
-        if (Math.abs(block.x - spot.x) < w + block.r - 4 && Math.abs(block.y - spot.y) < 8 + block.r) {
+        var out = Math.sqrt(block.x * block.x + block.y * block.y);
+        if (Math.abs(out - r) >= block.r + 8) continue; // not on this ring's line
+        var turn = Math.abs(Math.atan2(block.y, block.x) - at);
+        if (turn > Math.PI) turn = 2 * Math.PI - turn;
+        if (turn * r < w + block.r + 2) {
           clear = false;
           break;
         }
@@ -360,6 +397,14 @@
       if (clear) return spot;
     }
     return fallback;
+  }
+
+  // The path round part of a ring, from one angle to another: sweep 1 runs clockwise, 0 the other way.
+  function ringArc(r, fromDeg, toDeg, sweep) {
+    var a = ringPoint(r, fromDeg);
+    var b = ringPoint(r, toDeg);
+    var large = Math.abs(toDeg - fromDeg) > 180 ? 1 : 0;
+    return "M" + a.x.toFixed(2) + " " + a.y.toFixed(2) + " A" + r.toFixed(2) + " " + r.toFixed(2) + " 0 " + large + " " + sweep + " " + b.x.toFixed(2) + " " + b.y.toFixed(2);
   }
 
   function shorten(text, max) {
@@ -424,6 +469,7 @@
       hoverId: null,
       half: { x: HALF, y: HALF },
       inView: 0,
+      maxKm: ZOOM_MAX_KM, // how far out this map zooms: just enough for the furthest place showing
       drawKm: BROWSE_KM, // the zoom the picture is at; it glides towards state.viewKm
       layoutKm: BROWSE_KM, // the zoom the bubbles were last packed for
     };
@@ -494,6 +540,11 @@
         return a.km - b.km;
       });
       view.all = all;
+      view.maxKm = zoomLimit(
+        all.map(function (item) {
+          return item.km;
+        })
+      );
     }
 
     function fitZoom() {
@@ -677,6 +728,29 @@
       view.layoutKm = state.viewKm;
     }
 
+    // How wide a piece of wording is drawn, in SVG units: measured where the browser can, reckoned where it cannot.
+    var widths = {};
+    function textWidth(cls, text, perChar) {
+      var key = cls + "|" + text;
+      if (widths[key]) return widths[key];
+      var width = 0;
+      var probe = svgEl("text", { class: cls, visibility: "hidden" }, text);
+      if (probe.getComputedTextLength) {
+        svg.appendChild(probe);
+        try {
+          width = probe.getComputedTextLength();
+        } catch (e) {
+          width = 0;
+        }
+        svg.removeChild(probe);
+      }
+      if (width > 0) {
+        widths[key] = width;
+        return width;
+      }
+      return text.length * perChar;
+    }
+
     /* The rings, their labels and the north arrow. Cheap enough to redraw on every frame of a zoom. */
     function drawBack(scale, atRest) {
       var half = view.half;
@@ -694,16 +768,45 @@
       }
       var spots = {};
       var labels = [];
-      function label(key, cls, band, r, text, perChar) {
-        var width = text.length * perChar;
-        var spot = !atRest && view.spots[key] != null ? ringAt(r, view.spots[key], half, width) : null;
-        if (!spot) spot = ringSpot(r, half, width, blockers);
-        if (!spot) return;
-        spots[key] = (Math.round((Math.atan2(spot.y, spot.x) * 180) / Math.PI) + 360) % 360;
-        var attrs = { class: cls, x: spot.x.toFixed(1), y: (spot.y + 3.5).toFixed(1) };
+      // Writes a ring's label along the ring: the fullest wording that fits. Says where it went and how much
+      // of the ring it takes up, in degrees either side, so the line can be left out there.
+      function label(key, cls, band, r, texts, perChar) {
+        for (var i = 0; i < texts.length; i++) {
+          var width = textWidth(cls, texts[i], perChar);
+          var spot = !atRest && view.spots[key] != null ? ringAt(r, view.spots[key], half, width) : null;
+          if (!spot) spot = ringSpot(r, half, width, blockers);
+          if (!spot) continue;
+          var deg = (Math.round((Math.atan2(spot.y, spot.x) * 180) / Math.PI) + 360) % 360;
+          spots[key] = deg;
+          // Along the lower half the wording runs anticlockwise, so that it reads the right way up.
+          var lower = spot.y > 0.01;
+          var room = Math.min(170, (((width * 0.75 + 12) / r) * 180) / Math.PI);
+          var id = "nb-arc-" + key.replace(/[^a-z0-9]/gi, "_");
+          labels.push(svgEl("path", { id: id, class: "nb-arc", d: lower ? ringArc(r, deg + room, deg - room, 0) : ringArc(r, deg - room, deg + room, 1) }));
+          var attrs = { class: cls, dy: "3.4" }; // half the height of a capital, so the line runs through the middle of the letters
+          if (band) attrs["data-band"] = band;
+          var text = svgEl("text", attrs);
+          text.appendChild(svgEl("textPath", { href: "#" + id, startOffset: "50%" }, texts[i]));
+          labels.push(text);
+          for (var along = -width / 2; along <= width / 2 + 0.01; along += 8) {
+            var p = ringPoint(r, deg + ((along / r) * 180) / Math.PI);
+            blockers.push({ x: p.x, y: p.y, r: 6 });
+          }
+          return { deg: deg, gap: (((width / 2 + 5) / r) * 180) / Math.PI };
+        }
+        return null;
+      }
+      // The line of a ring: all the way round, or with a gap where its label is written.
+      function edge(cls, band, r, at) {
+        var attrs = { class: cls };
         if (band) attrs["data-band"] = band;
-        labels.push(svgEl("text", attrs, text));
-        blockers.push({ x: spot.x, y: spot.y, r: width / 2 });
+        if (at) {
+          attrs.d = ringArc(r, at.deg + at.gap, at.deg - at.gap + 360, 1);
+          backLayer.appendChild(svgEl("path", attrs));
+        } else {
+          attrs.r = r.toFixed(1);
+          backLayer.appendChild(svgEl("circle", attrs));
+        }
       }
 
       // The three travel rings, widest first so each one sits on top of the last.
@@ -712,7 +815,7 @@
           var zr = BANDS[b].km * scale;
           if (zr < 3) continue;
           backLayer.appendChild(svgEl("circle", { class: "nb-zone", "data-band": BANDS[b].id, r: zr.toFixed(1) }));
-          if (zr >= 28) label(BANDS[b].id, "nb-zone-label", BANDS[b].id, zr, BANDS[b].ring, 6.4);
+          edge("nb-zone-edge", BANDS[b].id, zr, label(BANDS[b].id, "nb-zone-label", BANDS[b].id, zr, BANDS[b].arc, 5.6));
         }
       }
 
@@ -725,10 +828,9 @@
       for (var k = 1; k <= 8; k++) {
         var ringKm = step * k;
         var rr = ringKm * scale;
-        if (rr > reach) break;
+        if (rr > reach || ringKm > EARTH_KM) break; // no ring is further off than the far side of the world
         if (view.located && ringKm > WALK_KM * 0.6 && ringKm < TAXI_KM * 1.6) continue;
-        backLayer.appendChild(svgEl("circle", { class: "nb-ring", r: rr.toFixed(1) }));
-        label("km" + ringKm, "nb-ring-label", null, rr, formatRing(ringKm), 5.2);
+        edge("nb-ring", null, rr, label("km" + ringKm, "nb-ring-label", null, rr, [formatRing(ringKm)], 5.2));
       }
       labels.forEach(function (node) {
         backLayer.appendChild(node);
@@ -985,11 +1087,11 @@
     }
 
     function renderZoom() {
-      var slider = String(zoomToSlider(state.viewKm));
+      var slider = String(zoomToSlider(state.viewKm, view.maxKm));
       if (zoomRange.value !== slider) zoomRange.value = slider;
       zoomRange.setAttribute("aria-valuetext", formatRing(state.viewKm) + " across half the map");
       zoomInBtn.disabled = state.viewKm <= ZOOM_MIN_KM;
-      zoomOutBtn.disabled = state.viewKm >= ZOOM_MAX_KM;
+      zoomOutBtn.disabled = state.viewKm >= view.maxKm;
       var tiers = tiersEl.querySelectorAll(".nb-tier");
       for (var i = 0; i < tiers.length; i++) {
         tiers[i].setAttribute("aria-pressed", Math.abs(state.viewKm / tierZoom(i) - 1) < 0.02 ? "true" : "false");
@@ -1009,10 +1111,7 @@
       } else if (seen === total) {
         text = total === 1 ? "The only place is on the map." : "All " + total + " places are on the map.";
       } else {
-        // Only promise more where zooming out can deliver it: places in other cities never reach this map.
-        var inReach = 0;
-        for (var i = 0; i < total && view.all[i].km <= ZOOM_MAX_KM; i++) inReach += 1;
-        text = seen + " of " + total + " places on the map." + (seen < inReach && state.viewKm < ZOOM_MAX_KM ? " Zoom out for more." : "");
+        text = seen + " of " + total + " places on the map." + (state.viewKm < view.maxKm ? " Zoom out for more." : "");
       }
       tallyEl.textContent = text;
     }
@@ -1054,7 +1153,7 @@
 
     // rate says how the picture gets there: a number glides, quicker the higher; nothing at all follows at once.
     function setZoom(km, rate) {
-      var next = clampZoom(km);
+      var next = clampZoom(km, view.maxKm);
       if (next === state.viewKm) return;
       var lost = doc.activeElement;
       state.viewKm = next;
@@ -1238,7 +1337,7 @@
         setZoom(km, rate);
         return;
       }
-      queuedKm = clampZoom(km);
+      queuedKm = clampZoom(km, view.maxKm);
       if (frame) return;
       frame = nextFrame(function () {
         frame = 0;
@@ -1449,6 +1548,7 @@
     function refresh(refit) {
       compute();
       if (refit) fitZoom();
+      else state.viewKm = clampZoom(state.viewKm, view.maxKm); // fewer places showing may mean a nearer limit
       renderKeys();
       renderStatus();
       renderTiers();
@@ -1499,7 +1599,7 @@
       setZoom(state.viewKm * ZOOM_STEP, GLIDE.step);
     });
     zoomRange.addEventListener("input", function () {
-      setZoom(sliderToZoom(Number(zoomRange.value)), GLIDE.wheel);
+      setZoom(sliderToZoom(Number(zoomRange.value), view.maxKm), GLIDE.wheel);
     });
 
     function inCard(event) {
@@ -1666,6 +1766,14 @@
       }
     }
 
+    // Wording is measured to fit its ring, so measure again once the page's own font has arrived.
+    if (doc.fonts && doc.fonts.ready && doc.fonts.ready.then) {
+      doc.fonts.ready.then(function () {
+        widths = {};
+        paint(!motion.frame);
+      });
+    }
+
     return { state: state, view: view, locate: locate, toggleCat: toggleCat, setZoom: setZoom, select: select, fitPage: fitPage };
   }
 
@@ -1680,9 +1788,11 @@
     clampZoom: clampZoom,
     zoomToSlider: zoomToSlider,
     sliderToZoom: sliderToZoom,
+    zoomLimit: zoomLimit,
     fitViewKm: fitViewKm,
     ringSpot: ringSpot,
     ringAt: ringAt,
+    ringArc: ringArc,
     densestCenter: densestCenter,
     relax: relax,
     gather: gather,
