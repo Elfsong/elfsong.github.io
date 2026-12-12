@@ -26,6 +26,15 @@ coffee:
     rating: 3.9
     reviews: 239
     address: "1, Fusionopolis Way, Queenstown, Singapore, 138632"
+  - name: "Van Kafe"
+    lat: 1.336742
+    lng: 103.746021
+    type: "Cafe"
+    price: "$30–40"
+    rating: 4.2
+    reviews: 289
+    address: "2 Jurong Gateway Road, #01-02, Singapore 608512"
+    approx: "Jurong Play Grounds"
   - name: "Starbucks OCBC Centre"
     lat: 1.285099
     lng: 103.849825
@@ -52,6 +61,15 @@ coffee:
     reviews: 420
     address: "86, East Coast Road, Marine Parade, Singapore, 428788"
     approx: "Katong Square"
+  - name: "Trehaus Cafe"
+    lat: 1.291300
+    lng: 103.849900
+    type: "Cafe"
+    price: "$1–10"
+    rating: 4.3
+    reviews: 60
+    address: "Funan, #07-28, 107 North Bridge Road, Singapore"
+    approx: "Funan"
   - name: "NYLON COFFEE SG"
     lat: 1.276814
     lng: 103.839832
@@ -60,6 +78,14 @@ coffee:
     rating: 4.7
     reviews: 2353
     address: "Cantonment Road, Bukit Merah, Singapore, 081002"
+  - name: "MOZmoji陌迹"
+    lat: 1.282279
+    lng: 103.845069
+    type: "Cafe"
+    price: "$10–20"
+    rating: 4.4
+    reviews: 73
+    address: "252 South Bridge Road, #02-01, Singapore 058801"
   - name: "Starbucks - Westgate"
     lat: 1.334194
     lng: 103.742867
@@ -78,6 +104,22 @@ coffee:
     reviews: 179
     address: "10, Anson Road, Downtown Core, Singapore, 079903"
     approx: "International Plaza"
+  - name: "22 Grams Coffee"
+    lat: 1.274436
+    lng: 103.842301
+    type: "Coffee shop"
+    price: "$1–10"
+    rating: 4.9
+    reviews: 72
+    address: "Keppel South Central, 10 Hoe Chiang Road, Singapore"
+  - name: "22 Grams Coffee"
+    lat: 1.278859
+    lng: 103.847365
+    type: "Coffee shop"
+    price: "$1–10"
+    rating: 4.9
+    reviews: 193
+    address: "Frasers Tower, #01-K1, 182 Cecil Street, Singapore 069547"
   - name: "Starbucks - One Holland Village"
     lat: 1.311156
     lng: 103.793961
@@ -86,6 +128,14 @@ coffee:
     rating: 3.9
     reviews: 140
     address: "7, Holland Village Way, Queenstown, Singapore, 275748"
+  - name: "Alchemist The Mill"
+    lat: 1.285296
+    lng: 103.809773
+    type: "Coffee shop"
+    price: "$1–10"
+    rating: 4.6
+    reviews: 454
+    address: "The Mill, #02-02, 5 Jalan Kilang, Singapore 159405"
   - name: "Alchemist The Heeren"
     lat: 1.302667
     lng: 103.837389
@@ -148,6 +198,21 @@ coffee:
     rating: 4.1
     reviews: 760
     address: "1, Fullerton Road #01-04 One Fullerton, Downtown Core, Singapore, 049213"
+  - name: "Petals & Peak"
+    lat: 1.295187
+    lng: 103.851857
+    type: "Ice Cream"
+    rating: 4.8
+    reviews: 436
+    address: "CHIJMES, #01-25, 30 Victoria Street, Singapore 187996"
+    approx: "CHIJMES"
+  - name: "YI HUI 一會"
+    lat: 1.292695
+    lng: 103.850279
+    type: "Tea and coffee shop"
+    rating: 4.4
+    reviews: 88
+    address: "10 Coleman Street, #01-32, Singapore 179809"
   - name: "Onion Cafe Gwangjang Market Branch"
     lat: 37.569783
     lng: 127.000655
@@ -165,6 +230,24 @@ coffee:
     rating: 4.2
     reviews: 3617
     address: "8, Achasan-ro 9-gil, Seongsu 2(i)-ga 3(sam)-dong, Seoul, 04797"
+  - name: "Blue Bottle Myeongdong Cafe"
+    lat: 37.563401
+    lng: 126.982874
+    type: "Cafe"
+    price: "₩1–10,000"
+    rating: 4.5
+    reviews: 271
+    address: "Noon Square, 14 Myeongdong-gil, Jung-gu, Seoul"
+    approx: "Noon Square"
+  - name: "까페 레빠리지엥 (Cafe Les Parisiens) 명동점"
+    lat: 37.562614
+    lng: 126.984276
+    type: "Bakery"
+    price: "₩10,000–20,000"
+    rating: 4.9
+    reviews: 1037
+    address: "6-1 Myeongdong 6-gil, Jung-gu, Seoul"
+    approx: "the street it is on, Myeongdong 6-gil"
   - name: "Cafe Archivist"
     lat: 37.582230
     lng: 126.972653
@@ -173,6 +256,15 @@ coffee:
     rating: 4.5
     reviews: 145
     address: "Hyoja-ro 13-gil, Cheongunhyoja-dong, Seoul, 03042"
+  - name: "Archivist Hannam"
+    lat: 37.543366
+    lng: 127.003012
+    type: "Coffee shop"
+    price: "₩1–10,000"
+    rating: 4.6
+    reviews: 64
+    address: "41 Hannam-daero 42-gil, Yongsan-gu, Seoul"
+    approx: "the street it is on, Hannam-daero 42-gil"
   - name: "Anthracite Coffee Seogyo"
     lat: 37.555495
     lng: 126.911683
@@ -197,6 +289,14 @@ coffee:
     rating: 4.3
     reviews: 3908
     address: "Inokashira Street, Shibuya, Tokyo, 150-0041"
+  - name: "Starbucks Reserve® Roastery Tokyo"
+    lat: 35.649262
+    lng: 139.692628
+    type: "Coffee shop"
+    price: "¥1,000–2,000"
+    rating: 4.5
+    reviews: 14577
+    address: "2-19-23 Aobadai, Meguro, Tokyo"
   - name: "Cafe Joselo"
     lat: 19.429978
     lng: -99.196633
@@ -205,3 +305,12 @@ coffee:
     rating: 4.4
     reviews: 986
     address: "Avenida Emilio Castelar, Miguel Hidalgo, 11550"
+  - name: "Dabao Concept - Cố Đô"
+    lat: 10.781570
+    lng: 106.687220
+    type: "Coffee shop"
+    price: "₫1–100,000"
+    rating: 3.9
+    reviews: 302
+    address: "18 Tú Xương, District 3, Ho Chi Minh City"
+    approx: "the street it is on, Tú Xương"
