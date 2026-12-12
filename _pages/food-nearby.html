@@ -43,6 +43,32 @@ _styles: >
   .nb [data-cat="coffee"] {
     --nb-accent: var(--nb-coffee);
   }
+  html.nb-fixed,
+  html.nb-fixed body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  .container:has(> .post #nearby) {
+    margin-top: 1.25rem !important;
+  }
+  .nb-top {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 0.7rem;
+  }
+  .nb-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 1.25rem;
+  }
+  .nb-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+  }
   .nb-back {
     display: inline-flex;
     align-items: center;
@@ -61,28 +87,17 @@ _styles: >
     text-decoration: none;
   }
   .nb-h1 {
-    margin: 1.25rem 0 0.5rem;
+    margin: 0;
     font-family: "Roboto Slab", Georgia, serif;
     font-weight: 400;
-    font-size: 2.4rem;
+    font-size: 1.7rem;
     line-height: 1.15;
-    color: var(--global-text-color);
-  }
-  .nb-intro {
-    text-wrap: balance;
-    margin: 0 0 2rem;
-    font-family: "Roboto Slab", Georgia, serif;
-    font-weight: 300;
-    font-size: 1.25rem;
-    line-height: 1.6;
     color: var(--global-text-color);
   }
   .nb-keys {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem 1.75rem;
-    padding-bottom: 0.6rem;
-    border-bottom: 1px solid var(--global-divider-color);
+    gap: 0.1rem 1.4rem;
   }
   .nb-key {
     appearance: none;
@@ -90,12 +105,12 @@ _styles: >
     align-items: center;
     gap: 0.55rem;
     margin: 0;
-    padding: 0.35rem 0;
+    padding: 0.2rem 0;
     border: 0;
     background: none;
     font-family: "Roboto Slab", Georgia, serif;
     font-weight: 400;
-    font-size: 1.15rem;
+    font-size: 1.02rem;
     line-height: 1.3;
     color: var(--global-text-color);
     cursor: pointer;
@@ -132,6 +147,8 @@ _styles: >
   .nb-zoom input:focus-visible,
   .nb-tier:focus-visible,
   .nb-card-close:focus-visible,
+  .nb-card-back:focus-visible,
+  .nb-group-row:focus-visible,
   .nb-link:focus-visible {
     outline: 2px solid var(--nb-accent);
     outline-offset: 3px;
@@ -146,18 +163,10 @@ _styles: >
     font-variant-numeric: tabular-nums;
     color: var(--global-text-color-light);
   }
-  .nb-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 1.5rem;
-    margin: 1rem 0 1.1rem;
-  }
   .nb-status {
-    flex: 1 1 auto;
     margin: 0;
     min-height: 1.5em;
-    font-size: 0.9rem;
+    font-size: 0.82rem;
     line-height: 1.5;
     color: var(--global-text-color-light);
   }
@@ -166,7 +175,7 @@ _styles: >
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.5rem 0.95rem;
+    padding: 0.4rem 0.85rem;
     border: 1px solid var(--global-text-color-light);
     border-radius: 999px;
     background: none;
@@ -186,14 +195,6 @@ _styles: >
   .nb-locate:disabled {
     opacity: 0.6;
     cursor: progress;
-  }
-  .nb-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 1.5rem;
-    margin-bottom: 0.9rem;
   }
   .nb-tiers {
     display: flex;
@@ -235,28 +236,34 @@ _styles: >
   .nb-tier[aria-pressed="true"] {
     background: color-mix(in srgb, var(--nb-band) 18%, var(--global-bg-color));
   }
-  .nb-tally {
-    margin: 0;
-    font-size: 0.85rem;
-    line-height: 1.5;
-    font-variant-numeric: tabular-nums;
-    color: var(--global-text-color-light);
-  }
-  .nb-stage {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    margin-bottom: 3rem;
-  }
   .nb-map {
-    grid-area: 1 / 1;
     position: relative;
-    aspect-ratio: 3 / 2;
-    min-height: 20rem;
-    max-height: 82vh;
+    height: calc(100vh - 17rem);
+    height: calc(100dvh - 17rem);
+    min-height: 16rem;
     overflow: hidden;
     border: 1px solid var(--global-divider-color);
     border-radius: 14px;
     background: var(--nb-map-bg);
+  }
+  html.nb-fixed .nb-map {
+    min-height: 0;
+    touch-action: none;
+  }
+  .nb-tally {
+    position: absolute;
+    left: 0.6rem;
+    bottom: 0.6rem;
+    max-width: calc(100% - 13.5rem);
+    margin: 0;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--nb-map-bg) 88%, transparent);
+    font-size: 0.78rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    color: var(--global-text-color-light);
+    pointer-events: none;
   }
   .nb-map svg {
     display: block;
@@ -366,6 +373,15 @@ _styles: >
     stroke: var(--nb-map-bg);
     stroke-width: 1.5;
   }
+  .nb-pin-no {
+    font-size: 9px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-anchor: middle;
+    dominant-baseline: central;
+    fill: var(--nb-accent-ink);
+    pointer-events: none;
+  }
   .nb-pin:hover .nb-pin-dot,
   .nb-pin.is-active .nb-pin-dot,
   .nb-pin:focus-visible .nb-pin-dot {
@@ -429,14 +445,13 @@ _styles: >
     outline-offset: -3px;
   }
   .nb-card {
-    grid-area: 1 / 1;
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
     z-index: 1;
-    align-self: start;
-    justify-self: start;
     box-sizing: border-box;
     width: min(21rem, calc(100% - 1.5rem));
-    max-height: min(24rem, 60vh);
-    margin: 0.75rem;
+    max-height: calc(100% - 1.5rem);
     padding: 1rem 1.1rem 1.1rem;
     overflow: auto;
     border: 1px solid var(--global-divider-color);
@@ -497,6 +512,57 @@ _styles: >
   .nb-card-close:hover {
     color: var(--nb-accent);
   }
+  .nb-card-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.45rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--global-text-color-light);
+    cursor: pointer;
+  }
+  .nb-card-back:hover {
+    color: var(--nb-accent);
+  }
+  .nb-group {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .nb-group-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.45rem 0;
+    border: 0;
+    border-top: 1px solid var(--global-divider-color);
+    background: none;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    text-align: left;
+    color: var(--global-text-color);
+    cursor: pointer;
+  }
+  .nb-group-row:hover .nb-group-name {
+    color: var(--nb-accent);
+  }
+  .nb-group-name {
+    overflow-wrap: anywhere;
+  }
+  .nb-group-km {
+    flex: 0 0 auto;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--global-text-color-light);
+  }
   .nb-card-name {
     margin: 0 0 0.2rem;
     font-family: "Roboto Slab", Georgia, serif;
@@ -544,16 +610,6 @@ _styles: >
     color: var(--nb-accent);
     text-decoration: none;
   }
-  .nb-foot {
-    grid-row: 2;
-    margin-top: 0.8rem;
-    font-size: 0.8rem;
-    line-height: 1.5;
-    color: var(--global-text-color-light);
-  }
-  .nb-hint {
-    margin: 0;
-  }
   .nb-nojs {
     margin: 0;
     padding: 0.5rem 0 1rem;
@@ -562,28 +618,24 @@ _styles: >
   }
   @media (max-width: 767.98px) {
     .nb-h1 {
-      font-size: 2rem;
+      font-size: 1.4rem;
     }
-    .nb-intro {
-      font-size: 1.1rem;
-      margin-bottom: 1.5rem;
+    .nb-key {
+      font-size: 0.95rem;
     }
-    .nb-meta {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-    .nb-map {
-      aspect-ratio: 1 / 1.15;
+    .nb-tier {
+      padding: 0.26rem 0.6rem 0.26rem 0.5rem;
+      font-size: 0.74rem;
     }
     .nb-card {
-      grid-area: 2 / 1;
-      width: auto;
-      max-height: none;
-      margin: 0.75rem 0 0;
-      box-shadow: none;
+      top: 0.5rem;
+      left: 0.5rem;
+      width: calc(100% - 1rem);
+      max-height: calc(100% - 4.4rem);
     }
-    .nb-foot {
-      grid-row: 3;
+    .nb-tally {
+      bottom: 3.3rem;
+      max-width: calc(100% - 1.2rem);
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -601,19 +653,13 @@ _styles: >
   }
 ---
 
-<header class="nb-head">
-  <a class="nb-back" href="{{ '/projects/food/' | relative_url }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Food</span></a>
-  <h1 class="nb-h1">Nearby</h1>
-  <p class="nb-intro">Every place from my two lists on one map, centred on wherever you happen to be standing. Round dots are food, square ones are coffee. Zoom out to take in more of them.</p>
-</header>
-
 <div class="nb" id="nearby">
   <noscript>
     <style>
       .nb-keys,
-      .nb-meta,
-      .nb-bar,
-      .nb-stage {
+      .nb-locate,
+      .nb-status,
+      .nb-map {
         display: none;
       }
     </style>
@@ -624,39 +670,38 @@ _styles: >
     </p>
   </noscript>
 
-  <div class="nb-keys" role="group" aria-label="Lists shown">
-    <button type="button" class="nb-key" data-cat="food" aria-pressed="true">
-      <span class="nb-swatch" aria-hidden="true"></span><span class="nb-key-name">Good Food</span><span class="nb-count"></span>
-    </button>
-    <button type="button" class="nb-key" data-cat="coffee" aria-pressed="true">
-      <span class="nb-swatch" aria-hidden="true"></span><span class="nb-key-name">Good Coffee</span><span class="nb-count"></span>
-    </button>
-  </div>
-
-  <div class="nb-meta">
-    <p class="nb-status" id="nb-status" role="status"></p>
-    <button type="button" class="nb-locate" id="nb-locate">
-      <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span>Use my location</span>
-    </button>
-  </div>
-
-  <div class="nb-bar">
-    <div class="nb-tiers" id="nb-tiers" role="group" aria-label="Zoom to a travel range" hidden></div>
-    <p class="nb-tally" id="nb-tally" role="status"></p>
-  </div>
-
-  <div class="nb-stage" id="nb-panel">
-    <div class="nb-map" id="nb-map">
-      <svg id="nb-svg" viewBox="-180 -180 360 360" role="group" aria-label="Sketch map of the places, north at the top. Arrow keys move between them, nearest first."></svg>
-      <div class="nb-zoom" role="group" aria-label="Zoom">
-        <button type="button" id="nb-zoom-out" aria-label="Zoom out">&minus;</button>
-        <input type="range" id="nb-zoom-range" min="0" max="100" step="1" value="50" aria-label="Zoom level">
-        <button type="button" id="nb-zoom-in" aria-label="Zoom in">+</button>
+  <div class="nb-top" id="nb-top">
+    <div class="nb-row">
+      <div class="nb-heading">
+        <a class="nb-back" href="{{ '/projects/food/' | relative_url }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Food</span></a>
+        <h1 class="nb-h1">Nearby</h1>
       </div>
+      <button type="button" class="nb-locate" id="nb-locate">
+        <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span>Use my location</span>
+      </button>
     </div>
+    <div class="nb-row">
+      <div class="nb-keys" role="group" aria-label="Lists shown">
+        <button type="button" class="nb-key" data-cat="food" aria-pressed="true">
+          <span class="nb-swatch" aria-hidden="true"></span><span class="nb-key-name">Good Food</span><span class="nb-count"></span>
+        </button>
+        <button type="button" class="nb-key" data-cat="coffee" aria-pressed="true">
+          <span class="nb-swatch" aria-hidden="true"></span><span class="nb-key-name">Good Coffee</span><span class="nb-count"></span>
+        </button>
+      </div>
+      <div class="nb-tiers" id="nb-tiers" role="group" aria-label="Zoom to a travel range" hidden></div>
+    </div>
+    <p class="nb-status" id="nb-status" role="status"></p>
+  </div>
+
+  <div class="nb-map" id="nb-map">
+    <svg id="nb-svg" viewBox="-180 -180 360 360" role="group" aria-label="Sketch map of the places, north at the top. Arrow keys move between them, nearest first."></svg>
     <aside class="nb-card" id="nb-card" tabindex="-1" aria-label="Selected place" hidden></aside>
-    <div class="nb-foot">
-      <p class="nb-hint">Zoom with the slider, a pinch, a double click, or Ctrl/&#8984; + scroll. Pick a dot to see the place.</p>
+    <p class="nb-tally" id="nb-tally" role="status"></p>
+    <div class="nb-zoom" role="group" aria-label="Zoom">
+      <button type="button" id="nb-zoom-out" aria-label="Zoom out">&minus;</button>
+      <input type="range" id="nb-zoom-range" min="0" max="100" step="1" value="50" aria-label="Zoom level">
+      <button type="button" id="nb-zoom-in" aria-label="Zoom in">+</button>
     </div>
   </div>
 </div>

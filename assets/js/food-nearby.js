@@ -11,12 +11,17 @@
   var HALF = 180; // half the shorter side of the drawing, in SVG units
   var PIN_R = 6;
   var PIN_GAP = 13; // dots are nudged apart until their centres are at least this far from each other
+  var MERGE_FROM = 24; // with more places than this in view, dots that would overlap merge into one counted bubble
+  var MERGE_MAX = 13; // the furthest apart, in SVG units, that two dots can be and still merge
+  var SHIFT_MAX = 18; // nudging never carries a dot further than this from where it really is
+  var MAP_MIN_PX = 260; // a window too short to give the map this much height scrolls instead
+  var PAGE_GAP = 12; // room left between the map and the footer
   var ZOOM_MIN_KM = 0.2;
-  var ZOOM_MAX_KM = 120; // a little past FAR_KM, so the nearest place can always be brought onto the map
+  var ZOOM_MAX_KM = 40; // a little past FAR_KM, so the nearest place can always be brought onto the map
   var ZOOM_STEP = 1.5; // one press of + or -
   var FIT_COUNT = 5; // with a location, the map opens wide enough to hold this many places
   var BROWSE_KM = 3; // without one, it opens on the thickest cluster at this zoom
-  var FAR_KM = 100; // farther than this from every place, the visitor's position is not a useful centre
+  var FAR_KM = 30; // farther than this from every place, the visitor's position is not a useful centre
   var CLUSTER_KM = 3;
   var DEFAULT_CENTER = { lat: 1.3521, lng: 103.8198 };
   var COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
@@ -126,14 +131,15 @@
           var dx = b.x - a.x;
           var dy = b.y - a.y;
           var d = Math.sqrt(dx * dx + dy * dy);
-          if (d >= minDist) continue;
+          var need = a.r && b.r ? a.r + b.r + 1 : minDist; // nodes that know their own size keep that much apart
+          if (d >= need) continue;
           if (d < 0.01) {
             var angle = (i * 7 + j * 3) * 0.9; // same spot: pick a repeatable direction
             dx = Math.cos(angle);
             dy = Math.sin(angle);
             d = 1;
           }
-          var push = (minDist - d) / d;
+          var push = (need - d) / d;
           var shareA = a.fixed ? 0 : b.fixed ? 1 : 0.5;
           var shareB = b.fixed ? 0 : a.fixed ? 1 : 0.5;
           a.x -= dx * push * shareA;
@@ -146,6 +152,93 @@
       if (!moved) break;
     }
     return nodes;
+  }
+
+  function bubbleRadius(count) {
+    return count === 1 ? PIN_R : Math.min(17, 6.5 + 1.7 * Math.sqrt(count));
+  }
+
+  // Merges points that would overlap into groups. Only points of the same list and the same travel band merge,
+  // so a bubble keeps one colour and never straddles a ring. Points come nearest first and groups keep that order.
+  function gather(points, mergeDist) {
+    var groups = [];
+    points.forEach(function (p) {
+      var best = null;
+      var bestD = Infinity;
+      if (mergeDist > 0) {
+        for (var i = 0; i < groups.length; i++) {
+          var g = groups[i];
+          if (g.cat !== p.cat || g.band !== p.band) continue;
+          var d = Math.sqrt((g.x - p.x) * (g.x - p.x) + (g.y - p.y) * (g.y - p.y));
+          var reach = g.items.length > 1 ? Math.max(mergeDist, bubbleRadius(g.items.length) + 4) : mergeDist;
+          if (d < reach && d < bestD) {
+            best = g;
+            bestD = d;
+          }
+        }
+      }
+      if (best) {
+        var n = best.items.length;
+        best.x = (best.x * n + p.x) / (n + 1);
+        best.y = (best.y * n + p.y) / (n + 1);
+        best.items.push(p.item);
+      } else {
+        groups.push({ x: p.x, y: p.y, cat: p.cat, band: p.band, items: [p.item] });
+      }
+    });
+    if (mergeDist <= 0) return groups;
+
+    // A bubble drifts as it takes places in, and can end up sitting on a neighbour. Fold those together.
+    for (var round = 0; round < 6; round++) {
+      var folded = false;
+      for (var a = 0; a < groups.length; a++) {
+        for (var b = groups.length - 1; b > a; b--) {
+          var ga = groups[a];
+          var gb = groups[b];
+          if (ga.cat !== gb.cat || ga.band !== gb.band) continue;
+          var na = ga.items.length;
+          var nb = gb.items.length;
+          var apart = Math.sqrt((ga.x - gb.x) * (ga.x - gb.x) + (ga.y - gb.y) * (ga.y - gb.y));
+          if (apart >= Math.max(mergeDist, Math.max(bubbleRadius(na), bubbleRadius(nb)) + 2)) continue;
+          ga.x = (ga.x * na + gb.x * nb) / (na + nb);
+          ga.y = (ga.y * na + gb.y * nb) / (na + nb);
+          ga.items = ga.items.concat(gb.items);
+          groups.splice(b, 1);
+          folded = true;
+        }
+      }
+      if (!folded) break;
+    }
+    return groups;
+  }
+
+  // After the bubbles have been laid out, any two of one list and band that still sit on each other become one.
+  // Says whether it merged anything; if so every bubble is put back where its places really are, to be laid out again.
+  function foldCrowded(nodes) {
+    var merged = false;
+    for (var a = 0; a < nodes.length; a++) {
+      for (var b = nodes.length - 1; b > a; b--) {
+        var na = nodes[a];
+        var nb = nodes[b];
+        if (na.cat !== nb.cat || na.band !== nb.band) continue;
+        var apart = Math.sqrt((na.x - nb.x) * (na.x - nb.x) + (na.y - nb.y) * (na.y - nb.y));
+        if (na.r + nb.r - apart <= 3) continue;
+        var ca = na.items.length;
+        var cb = nb.items.length;
+        na.homeX = (na.homeX * ca + nb.homeX * cb) / (ca + cb);
+        na.homeY = (na.homeY * ca + nb.homeY * cb) / (ca + cb);
+        na.items = na.items.concat(nb.items);
+        nodes.splice(b, 1);
+        merged = true;
+      }
+    }
+    if (merged) {
+      nodes.forEach(function (node) {
+        node.x = node.homeX;
+        node.y = node.homeY;
+      });
+    }
+    return merged;
   }
 
   function normalise(list, cat) {
@@ -259,6 +352,7 @@
     var svg = doc.getElementById("nb-svg");
     var cardEl = doc.getElementById("nb-card");
     var tiersEl = doc.getElementById("nb-tiers");
+    var topEl = doc.getElementById("nb-top");
     var tallyEl = doc.getElementById("nb-tally");
     var statusEl = doc.getElementById("nb-status");
     var locateBtn = doc.getElementById("nb-locate");
@@ -268,8 +362,6 @@
     var zoomRange = doc.getElementById("nb-zoom-range");
     var keys = Array.prototype.slice.call(rootEl.querySelectorAll(".nb-key"));
 
-    var reduceMotion = !!(win.matchMedia && win.matchMedia("(prefers-reduced-motion: reduce)").matches);
-
     var state = {
       on: { food: true, coffee: true }, // which of the two lists are showing
       user: null, // { lat, lng, acc } once the visitor shares a position
@@ -277,8 +369,10 @@
       locating: false,
       viewKm: BROWSE_KM, // zoom: the distance MAP_R stands for
       activeId: null, // the place whose card is open
+      group: null, // ids of the places in the bubble whose card is open
+      fixed: false, // true while the page is pinned to the window and does not scroll
     };
-    var view = { located: false, farKm: null, all: [], pins: {}, order: [], hoverId: null, half: { x: HALF, y: HALF }, inView: 0 };
+    var view = { located: false, farKm: null, all: [], pins: {}, nodes: [], order: [], hoverId: null, half: { x: HALF, y: HALF }, inView: 0 };
 
     function el(tag, cls, text) {
       var node = doc.createElement(tag);
@@ -415,6 +509,7 @@
 
       clear(svg);
       view.pins = {};
+      view.nodes = [];
       view.order = [];
       view.hoverId = null;
       var half = viewHalf();
@@ -468,41 +563,43 @@
       svg.appendChild(centre);
 
       // Every place close enough to the drawing to matter, nearest first.
-      var nodes = [];
-      if (view.located) nodes.push({ x: 0, y: 0, fixed: true });
+      var points = [];
       view.all.forEach(function (item) {
         var x = item.off.x * scale;
         var y = -item.off.y * scale;
         if (Math.abs(x) > half.x + 30 || Math.abs(y) > half.y + 30) return;
-        nodes.push({ x: x, y: y, item: item });
+        var band = 0;
+        if (view.located) {
+          band = bandIndex(item.km);
+          // A ring drawn too small to matter does not keep places on either side of it apart.
+          while (band < BANDS.length && BANDS[band].km * scale < RING_HOLD) band += 1;
+        }
+        points.push({ x: x, y: y, cat: item.place.cat, band: band, item: item });
       });
-      relax(nodes, PIN_GAP, 30);
-      if (view.located) {
-        // Nudging crowded dots apart must not carry one across a ring into the wrong band.
-        nodes.forEach(function (node) {
-          if (!node.item) return;
-          var band = bandIndex(node.item.km);
-          var inner = band > 0 ? BANDS[band - 1].km * scale + 1 : 0;
-          var outer = band < BANDS.length ? BANDS[band].km * scale - 1 : Infinity;
-          if (inner < RING_HOLD) inner = 0;
-          if (outer < RING_HOLD) outer = Infinity;
-          var r = Math.sqrt(node.x * node.x + node.y * node.y);
-          var want = Math.min(Math.max(r, inner), Math.max(inner, outer));
-          if (r > 0.01 && want !== r) {
-            node.x = (node.x / r) * want;
-            node.y = (node.y / r) * want;
-          }
-        });
+      // A crowded map merges dots that would sit on top of each other; a sparse one keeps every dot.
+      var mergeDist = Math.min(MERGE_MAX, Math.max(0, (points.length - MERGE_FROM) * 0.4));
+      var nodes = gather(points, mergeDist);
+      for (var attempt = 0; attempt < 4; attempt++) {
+        layOut(nodes, scale);
+        if (!mergeDist || attempt === 3 || !foldCrowded(nodes)) break;
       }
-      var shown = nodes.filter(function (node) {
-        return node.item && Math.abs(node.x) <= half.x - PIN_R - 2 && Math.abs(node.y) <= half.y - PIN_R - 2;
+      nodes.forEach(function (node) {
+        node.items.sort(function (a, b) {
+          return a.km - b.km;
+        });
       });
-      view.inView = shown.length;
+      var shown = nodes.filter(function (node) {
+        return Math.abs(node.x) <= half.x - PIN_R - 2 && Math.abs(node.y) <= half.y - PIN_R - 2;
+      });
+      view.inView = 0;
+      shown.forEach(function (node) {
+        view.inView += node.items.length;
+      });
 
       // Drawn furthest first, so the nearest dots end up on top.
       for (var n = shown.length - 1; n >= 0; n--) drawPin(shown[n]);
       view.order = shown.map(function (node) {
-        return node.item.place.id;
+        return node.items[0].place.id;
       });
 
       var active = svgEl("g", { class: "nb-active", "aria-hidden": "true" });
@@ -517,49 +614,100 @@
       if (focusedId && view.pins[focusedId] && view.pins[focusedId].el.focus) view.pins[focusedId].el.focus();
     }
 
+    // Sizes each dot or bubble, then nudges apart the ones that overlap.
+    function layOut(nodes, scale) {
+      nodes.forEach(function (node) {
+        node.r = bubbleRadius(node.items.length);
+        node.homeX = node.x;
+        node.homeY = node.y;
+      });
+      relax(view.located ? [{ x: 0, y: 0, r: 7, fixed: true }].concat(nodes) : nodes, PIN_GAP, 30);
+      nodes.forEach(function (node) {
+        // Only a little: a dot stays near where the place is.
+        var dx = node.x - node.homeX;
+        var dy = node.y - node.homeY;
+        var shift = Math.sqrt(dx * dx + dy * dy);
+        if (shift > SHIFT_MAX) {
+          node.x = node.homeX + (dx / shift) * SHIFT_MAX;
+          node.y = node.homeY + (dy / shift) * SHIFT_MAX;
+        }
+        if (!view.located) return;
+        // Nor may the nudge carry it across a ring into the wrong band.
+        var inner = node.band > 0 ? BANDS[node.band - 1].km * scale + 1 : 0;
+        var outer = node.band < BANDS.length ? BANDS[node.band].km * scale - 1 : Infinity;
+        if (inner < RING_HOLD) inner = 0;
+        if (outer < RING_HOLD) outer = Infinity;
+        var r = Math.sqrt(node.x * node.x + node.y * node.y);
+        var want = Math.min(Math.max(r, inner), Math.max(inner, outer));
+        if (r > 0.01 && want !== r) {
+          node.x = (node.x / r) * want;
+          node.y = (node.y / r) * want;
+        }
+      });
+    }
+
     function drawPin(node) {
-      var item = node.item;
-      var id = item.place.id;
-      var cat = item.place.cat;
-      var label = item.place.name + ", " + CAT_NAMES[cat];
-      if (view.located) label += ", " + formatDistance(item.km) + " " + COMPASS_WORDS[compassIndex(item.off.x, item.off.y)];
+      var first = node.items[0];
+      var count = node.items.length;
+      var key = first.place.id;
+      var cat = node.cat;
+      var ids = node.items.map(function (item) {
+        return item.place.id;
+      });
+      var where = view.located ? formatDistance(first.km) + " " + COMPASS_WORDS[compassIndex(first.off.x, first.off.y)] : "";
+      var label;
+      if (count === 1) {
+        label = first.place.name + ", " + CAT_NAMES[cat] + (where ? ", " + where : "");
+      } else {
+        label = count + " " + CAT_NAMES[cat] + " places close together" + (where ? ", about " + where : "");
+      }
 
       var pin = svgEl("g", {
-        class: "nb-pin",
+        class: "nb-pin" + (count > 1 ? " is-group" : ""),
         transform: "translate(" + node.x.toFixed(1) + " " + node.y.toFixed(1) + ")",
         tabindex: "-1",
         role: "button",
         "aria-label": label,
-        "data-id": id,
+        "data-id": key,
         "data-cat": cat,
+        "data-count": count,
       });
-      pin.appendChild(svgEl("circle", { class: "nb-pin-hit", r: 11 }));
+      var size = node.r;
+      pin.appendChild(svgEl("circle", { class: "nb-pin-hit", r: Math.max(11, size + 3) }));
       // Shape as well as colour tells the two lists apart: food is round, coffee is square.
       if (cat === "coffee") {
-        pin.appendChild(svgEl("rect", { class: "nb-pin-dot", x: -PIN_R + 0.5, y: -PIN_R + 0.5, width: PIN_R * 2 - 1, height: PIN_R * 2 - 1, rx: 2.5 }));
+        pin.appendChild(
+          svgEl("rect", { class: "nb-pin-dot", x: (-size + 0.5).toFixed(1), y: (-size + 0.5).toFixed(1), width: (size * 2 - 1).toFixed(1), height: (size * 2 - 1).toFixed(1), rx: count > 1 ? 4.5 : 2.5 })
+        );
       } else {
-        pin.appendChild(svgEl("circle", { class: "nb-pin-dot", r: PIN_R }));
+        pin.appendChild(svgEl("circle", { class: "nb-pin-dot", r: size.toFixed(1) }));
+      }
+      if (count > 1) pin.appendChild(svgEl("text", { class: "nb-pin-no", x: 0, y: 0 }, String(count)));
+
+      function open(moveFocus) {
+        if (count === 1) select(state.activeId === key && !moveFocus ? null : key, moveFocus);
+        else selectGroup(sameGroup(ids) && !state.activeId && !moveFocus ? null : ids, moveFocus);
       }
       pin.addEventListener("click", function () {
-        select(state.activeId === id ? null : id, false);
+        open(false);
       });
       pin.addEventListener("keydown", function (event) {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          select(id, true);
+          open(true);
         } else if (event.key === "ArrowRight" || event.key === "ArrowDown") {
           event.preventDefault();
-          stepPin(id, 1);
+          stepPin(key, 1);
         } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
           event.preventDefault();
-          stepPin(id, -1);
+          stepPin(key, -1);
         }
       });
       // The name shows beside a dot while the pointer or the keyboard is on it.
       function name(on) {
         return function () {
-          if (on) view.hoverId = id;
-          else if (view.hoverId === id) view.hoverId = null;
+          if (on) view.hoverId = key;
+          else if (view.hoverId === key) view.hoverId = null;
           paintActive();
         };
       }
@@ -568,57 +716,76 @@
       pin.addEventListener("focus", name(true));
       pin.addEventListener("blur", name(false));
       svg.appendChild(pin);
-      view.pins[id] = { x: node.x, y: node.y, el: pin, name: item.place.name, cat: cat };
+
+      var info = { key: key, x: node.x, y: node.y, r: size, el: pin, name: count === 1 ? first.place.name : count + " places", cat: cat, ids: ids };
+      view.nodes.push(info);
+      ids.forEach(function (id) {
+        view.pins[id] = info; // every place leads to the dot or bubble it is drawn in
+      });
+    }
+
+    function sameGroup(ids) {
+      return !!state.group && state.group.length === ids.length && state.group[0] === ids[0];
+    }
+
+    // The dot or bubble holding whatever the card is showing.
+    function openNode() {
+      var id = state.activeId || (state.group ? state.group[0] : null);
+      return id ? view.pins[id] || null : null;
     }
 
     /* Marks the open place with a halo, and names it or whichever dot is under the pointer. */
     function paintActive() {
       var layer = svg.querySelector(".nb-active");
       if (!layer) return;
-      for (var id in view.pins) {
-        if (Object.prototype.hasOwnProperty.call(view.pins, id)) {
-          view.pins[id].el.classList.toggle("is-active", id === state.activeId);
-        }
-      }
+      var open = openNode();
+      view.nodes.forEach(function (node) {
+        node.el.classList.toggle("is-active", node === open);
+      });
       var halo = layer.querySelector(".nb-active-halo");
       var label = layer.querySelector(".nb-active-label");
-      var open = state.activeId ? view.pins[state.activeId] : null;
       if (open) {
         halo.removeAttribute("visibility");
         halo.setAttribute("cx", open.x.toFixed(1));
         halo.setAttribute("cy", open.y.toFixed(1));
+        halo.setAttribute("r", (open.r + 5).toFixed(1));
         layer.setAttribute("data-cat", open.cat);
       } else {
         halo.setAttribute("visibility", "hidden");
       }
-      var named = (view.hoverId && view.pins[view.hoverId]) || open;
+      var hover = view.hoverId ? view.pins[view.hoverId] : null;
+      var named = hover || open;
       if (!named) {
         label.setAttribute("visibility", "hidden");
         label.textContent = "";
         return;
       }
+      var text = named.name;
+      if (!hover && state.activeId) {
+        var item = findShown(state.activeId);
+        if (item) text = item.place.name;
+      }
       label.removeAttribute("visibility");
-      var above = named.y - (PIN_R + 16) > -view.half.y;
+      var above = named.y - (named.r + 16) > -view.half.y;
       label.setAttribute("x", named.x.toFixed(1));
-      label.setAttribute("y", (above ? named.y - (PIN_R + 7) : named.y + PIN_R + 15).toFixed(1));
+      label.setAttribute("y", (above ? named.y - (named.r + 7) : named.y + named.r + 15).toFixed(1));
       label.setAttribute("text-anchor", named.x > view.half.x - 70 ? "end" : named.x < -view.half.x + 70 ? "start" : "middle");
-      label.textContent = shorten(named.name, 26);
+      label.textContent = shorten(text, 26);
     }
 
     // One dot takes part in the Tab order (the open one, else the nearest); arrow keys reach the rest.
-    function setTabStop(id) {
-      var stop = id && view.pins[id] ? id : state.activeId && view.pins[state.activeId] ? state.activeId : view.order[0];
-      for (var key in view.pins) {
-        if (Object.prototype.hasOwnProperty.call(view.pins, key)) {
-          view.pins[key].el.setAttribute("tabindex", key === stop ? "0" : "-1");
-        }
-      }
+    function setTabStop(key) {
+      var open = openNode();
+      var stop = key && view.pins[key] ? view.pins[key].key : open ? open.key : view.order[0];
+      view.nodes.forEach(function (node) {
+        node.el.setAttribute("tabindex", node.key === stop ? "0" : "-1");
+      });
     }
 
-    function stepPin(id, delta) {
-      var at = view.order.indexOf(id);
+    function stepPin(key, delta) {
+      var at = view.order.indexOf(key);
       var next = view.order[Math.max(0, Math.min(view.order.length - 1, at + delta))];
-      if (!next || next === id) return;
+      if (!next || next === key) return;
       setTabStop(next);
       if (view.pins[next].el.focus) view.pins[next].el.focus();
     }
@@ -642,16 +809,16 @@
       if (!total) {
         text = "Nothing saved here yet.";
       } else if (!seen && view.located) {
-        text = "Nothing this close. The nearest place is " + formatDistance(view.all[0].km) + " away; zoom out to see it.";
+        text = "Nothing this close. The nearest is " + formatDistance(view.all[0].km) + " away.";
       } else if (!seen) {
-        text = "No places in this view. Zoom out to find some.";
+        text = "No places in this view.";
       } else if (seen === total) {
-        text = (total === 1 ? "The only place" : "All " + total + " places") + (total === 1 ? " is" : " are") + " on the map.";
+        text = total === 1 ? "The only place is on the map." : "All " + total + " places are on the map.";
       } else {
         // Only promise more where zooming out can deliver it: places in other cities never reach this map.
         var inReach = 0;
         for (var i = 0; i < total && view.all[i].km <= ZOOM_MAX_KM; i++) inReach += 1;
-        text = seen + " of " + total + " places on the map. " + (seen < inReach && state.viewKm < ZOOM_MAX_KM ? "Zoom out for more." : "The rest are further afield.");
+        text = seen + " of " + total + " places on the map." + (seen < inReach && state.viewKm < ZOOM_MAX_KM ? " Zoom out for more." : "");
       }
       tallyEl.textContent = text;
     }
@@ -717,24 +884,13 @@
       return null;
     }
 
-    function renderCard() {
-      clear(cardEl);
-      var item = state.activeId ? findShown(state.activeId) : null;
-      if (!item) {
-        cardEl.hidden = true;
-        cardEl.removeAttribute("data-cat");
-        return;
-      }
-      var p = item.place;
-      cardEl.hidden = false;
-      cardEl.setAttribute("data-cat", p.cat);
-
+    function cardTop(cat) {
       var top = el("div", "nb-card-top");
       var list = el("span", "nb-card-list");
       var swatch = el("span", "nb-swatch");
       swatch.setAttribute("aria-hidden", "true");
       list.appendChild(swatch);
-      list.appendChild(el("span", null, CAT_NAMES[p.cat]));
+      list.appendChild(el("span", null, CAT_NAMES[cat]));
       top.appendChild(list);
       var close = el("button", "nb-card-close");
       close.type = "button";
@@ -743,12 +899,78 @@
       cross.setAttribute("aria-hidden", "true");
       close.appendChild(cross);
       close.addEventListener("click", function () {
-        var pin = view.pins[p.id];
-        select(null, false);
-        if (pin && pin.el.focus) pin.el.focus();
+        closeCard(true);
       });
       top.appendChild(close);
-      cardEl.appendChild(top);
+      return top;
+    }
+
+    function renderCard() {
+      clear(cardEl);
+      var item = state.activeId ? findShown(state.activeId) : null;
+      var group = (state.group || []).map(findShown).filter(Boolean);
+      if (!item && group.length < 2) {
+        cardEl.hidden = true;
+        cardEl.removeAttribute("data-cat");
+        return;
+      }
+      cardEl.hidden = false;
+      cardEl.scrollTop = 0;
+      if (item) placeCard(item, group);
+      else groupCard(group);
+    }
+
+    /* A bubble's card: the places merged into it, nearest first, each one a way into its own card. */
+    function groupCard(group) {
+      var cat = group[0].place.cat;
+      cardEl.setAttribute("data-cat", cat);
+      cardEl.appendChild(cardTop(cat));
+      cardEl.appendChild(el("h2", "nb-card-name", group.length + " places here"));
+      if (view.located) {
+        var near = formatDistance(group[0].km);
+        var far = formatDistance(group[group.length - 1].km);
+        var span = (near === far ? near : near + " to " + far) + " " + COMPASS_WORDS[compassIndex(group[0].off.x, group[0].off.y)];
+        cardEl.appendChild(el("p", "nb-card-dist", span));
+      }
+      var list = el("ul", "nb-group");
+      group.forEach(function (item) {
+        var row = el("li");
+        var button = el("button", "nb-group-row");
+        button.type = "button";
+        button.setAttribute("data-id", item.place.id);
+        button.appendChild(el("span", "nb-group-name", item.place.name));
+        if (view.located) button.appendChild(el("span", "nb-group-km", formatDistance(item.km)));
+        button.addEventListener("click", function () {
+          state.activeId = item.place.id;
+          renderCard();
+          paintActive();
+          cardEl.focus({ preventScroll: true });
+        });
+        row.appendChild(button);
+        list.appendChild(row);
+      });
+      cardEl.appendChild(list);
+    }
+
+    function placeCard(item, group) {
+      var p = item.place;
+      cardEl.setAttribute("data-cat", p.cat);
+      cardEl.appendChild(cardTop(p.cat));
+      if (group.length > 1 && state.group.indexOf(p.id) !== -1) {
+        var back = el("button", "nb-card-back");
+        back.type = "button";
+        var chevron = el("i", "fa-solid fa-arrow-left");
+        chevron.setAttribute("aria-hidden", "true");
+        back.appendChild(chevron);
+        back.appendChild(el("span", null, "All " + group.length + " here"));
+        back.addEventListener("click", function () {
+          state.activeId = null;
+          renderCard();
+          paintActive();
+          cardEl.focus({ preventScroll: true });
+        });
+        cardEl.appendChild(back);
+      }
 
       cardEl.appendChild(el("h2", "nb-card-name", p.name));
       var tags = p.tags.length ? p.tags : p.type ? [p.type] : [];
@@ -782,15 +1004,31 @@
       cardEl.appendChild(link);
     }
 
-    function select(id, moveFocus) {
-      state.activeId = id || null;
+    function showCard(moveFocus) {
       renderCard();
       paintActive();
       setTabStop();
-      if (!state.activeId) return;
-      if (moveFocus) cardEl.focus({ preventScroll: true });
-      // On a narrow screen the card sits under the map; bring it into view.
-      if (cardEl.scrollIntoView) cardEl.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+      if (moveFocus && !cardEl.hidden) cardEl.focus({ preventScroll: true });
+    }
+
+    // Opens the card for one place picked straight off the map, or closes it when id is null.
+    function select(id, moveFocus) {
+      state.activeId = id || null;
+      state.group = null;
+      showCard(moveFocus);
+    }
+
+    // Opens the card for a bubble of several places.
+    function selectGroup(ids, moveFocus) {
+      state.activeId = null;
+      state.group = ids && ids.length ? ids.slice() : null;
+      showCard(moveFocus);
+    }
+
+    function closeCard(refocus) {
+      var node = openNode();
+      select(null, false);
+      if (refocus && node && node.el.focus) node.el.focus();
     }
 
     /* ---------- the two lists: a colour key that also switches each one on and off ---------- */
@@ -825,7 +1063,11 @@
         state.on[other] = true;
       }
       state.on[cat] = !state.on[cat];
-      if (state.activeId && !state.on[state.activeId.split("-")[0]]) state.activeId = null;
+      var openId = state.activeId || (state.group ? state.group[0] : null);
+      if (openId && !state.on[openId.split("-")[0]]) {
+        state.activeId = null;
+        state.group = null;
+      }
       // The zoom stays where the visitor left it, unless the centre itself moves with the lists showing.
       refresh(!view.located);
       if (fromUser) writeHash();
@@ -887,20 +1129,28 @@
       setZoom(sliderToZoom(Number(zoomRange.value)));
     });
 
-    // Ctrl or Cmd with the wheel, which is also what a trackpad pinch sends. A plain wheel still scrolls the page.
+    function inCard(event) {
+      var target = event.target;
+      return !!(target && target.closest && target.closest(".nb-card"));
+    }
+
+    // The page is pinned to the window, so the wheel is free to zoom the map. Ctrl or Cmd with the wheel is
+    // what a trackpad pinch sends. If the window is too short to pin the page, a plain wheel scrolls it instead.
     mapEl.addEventListener(
       "wheel",
       function (event) {
-        if (!event.ctrlKey && !event.metaKey) return;
+        if (inCard(event)) return; // the card scrolls its own text
+        var pinching = event.ctrlKey || event.metaKey;
+        if (!pinching && !state.fixed) return;
         event.preventDefault();
         var delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
-        delta = Math.max(-60, Math.min(60, delta));
-        queueZoom((queuedKm != null ? queuedKm : state.viewKm) * Math.exp(delta * 0.01));
+        delta = Math.max(-100, Math.min(100, delta));
+        queueZoom((queuedKm != null ? queuedKm : state.viewKm) * Math.exp(delta * (pinching ? 0.01 : 0.004)));
       },
       { passive: false }
     );
 
-    // Two fingers on a touch screen. One finger is left alone, so the page still scrolls past the map.
+    // Two fingers on a touch screen.
     var pinch = null;
     function spread(touches) {
       var dx = touches[0].clientX - touches[1].clientX;
@@ -910,7 +1160,7 @@
     mapEl.addEventListener(
       "touchstart",
       function (event) {
-        pinch = event.touches && event.touches.length === 2 ? { gap: spread(event.touches), km: state.viewKm } : null;
+        pinch = event.touches && event.touches.length === 2 && !inCard(event) ? { gap: spread(event.touches), km: state.viewKm } : null;
       },
       { passive: true }
     );
@@ -962,22 +1212,56 @@
     svg.addEventListener("click", function (event) {
       var target = event.target;
       if (target && target.closest && target.closest(".nb-pin")) return;
-      if (state.activeId) select(null, false);
+      if (state.activeId || state.group) closeCard(false);
     });
     rootEl.addEventListener("keydown", function (event) {
-      if (event.key !== "Escape" || !state.activeId) return;
-      var pin = view.pins[state.activeId];
-      select(null, false);
-      if (pin && pin.el.focus) pin.el.focus();
+      if (event.key !== "Escape" || (!state.activeId && !state.group)) return;
+      closeCard(true);
     });
+
+    /* ---------- a page that does not scroll ---------- */
+
+    // The map takes all the height between the rows above it and the footer, and the page is pinned in place,
+    // so every wheel turn and drag goes to the map. Measured rather than assumed, because the rows above wrap.
+    function fitPage() {
+      var root = doc.documentElement;
+      var height = win.innerHeight || root.clientHeight || 0;
+      var rect = mapEl.getBoundingClientRect ? mapEl.getBoundingClientRect() : null;
+      if (!height || !rect || !rect.width) {
+        onResize(); // nothing is laid out, so there is nothing to measure
+        return;
+      }
+      var top = rect.top + (win.pageYOffset || 0);
+      var floor = height;
+      var footer = doc.querySelector("footer.fixed-bottom");
+      if (footer) {
+        var edge = footer.getBoundingClientRect();
+        if (edge.height && edge.top > 0 && edge.top < height) floor = edge.top;
+      }
+      var room = Math.floor(floor - top - PAGE_GAP);
+      state.fixed = room >= MAP_MIN_PX;
+      if (state.fixed) {
+        mapEl.style.height = room + "px";
+        root.classList.add("nb-fixed");
+        if (win.pageYOffset) win.scrollTo(0, 0);
+      } else {
+        mapEl.style.height = "";
+        root.classList.remove("nb-fixed");
+      }
+      onResize();
+    }
 
     // The drawing follows the shape of its box: wide on a desktop, tall on a phone.
     function onResize() {
       var half = viewHalf();
       if (Math.abs(half.x - view.half.x) > 0.5 || Math.abs(half.y - view.half.y) > 0.5) renderMap();
     }
-    if (win.ResizeObserver) new win.ResizeObserver(onResize).observe(mapEl);
-    else win.addEventListener("resize", onResize);
+    if (win.ResizeObserver) {
+      new win.ResizeObserver(onResize).observe(mapEl);
+      if (topEl) new win.ResizeObserver(fitPage).observe(topEl); // the rows above the map grew or shrank
+    }
+    win.addEventListener("resize", fitPage);
+    win.addEventListener("load", fitPage);
 
     // #coffee or #food opens the page on that list alone.
     var hash = (win.location.hash || "").replace("#", "");
@@ -993,6 +1277,7 @@
 
     rootEl.classList.add("is-ready");
     refresh(true);
+    fitPage();
 
     // Ask straight away only when the visitor has already said yes to this site; otherwise wait for the button.
     if (nav.geolocation && nav.permissions && nav.permissions.query) {
@@ -1008,7 +1293,7 @@
       }
     }
 
-    return { state: state, view: view, locate: locate, toggleCat: toggleCat, setZoom: setZoom, select: select };
+    return { state: state, view: view, locate: locate, toggleCat: toggleCat, setZoom: setZoom, select: select, fitPage: fitPage };
   }
 
   var api = {
@@ -1026,6 +1311,9 @@
     ringSpot: ringSpot,
     densestCenter: densestCenter,
     relax: relax,
+    gather: gather,
+    foldCrowded: foldCrowded,
+    bubbleRadius: bubbleRadius,
     normalise: normalise,
     mapsUrl: mapsUrl,
     ratingText: ratingText,
