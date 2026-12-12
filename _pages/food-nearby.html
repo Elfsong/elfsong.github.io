@@ -1,0 +1,561 @@
+---
+layout: page
+title: Nearby
+permalink: /projects/food/nearby/
+description: The closest places from my food and coffee lists, wherever you are.
+nav: false
+_styles: >
+  .post-header {
+    display: none;
+  }
+  .nb {
+    --nb-accent: #c2410c;
+    --nb-accent-ink: #ffffff;
+    --nb-map-bg: color-mix(in srgb, var(--global-text-color) 4%, var(--global-bg-color));
+  }
+  .nb[data-cat="coffee"] {
+    --nb-accent: #7c4a21;
+  }
+  html[data-theme="dark"] .nb {
+    --nb-accent: #ff9466;
+    --nb-accent-ink: #1c1c1d;
+  }
+  html[data-theme="dark"] .nb[data-cat="coffee"] {
+    --nb-accent: #d9a877;
+  }
+  .nb-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--global-text-color-light);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+  .nb-back:hover,
+  .nb-back:focus-visible {
+    color: var(--global-theme-color);
+    text-decoration: none;
+  }
+  .nb-h1 {
+    margin: 1.25rem 0 0.5rem;
+    font-family: "Roboto Slab", Georgia, serif;
+    font-weight: 400;
+    font-size: 2.4rem;
+    line-height: 1.15;
+    color: var(--global-text-color);
+  }
+  .nb-intro {
+    text-wrap: balance;
+    margin: 0 0 2rem;
+    font-family: "Roboto Slab", Georgia, serif;
+    font-weight: 300;
+    font-size: 1.25rem;
+    line-height: 1.6;
+    color: var(--global-text-color);
+  }
+  .nb-tabs {
+    display: flex;
+    gap: 1.75rem;
+    border-bottom: 1px solid var(--global-divider-color);
+  }
+  .nb-tab {
+    appearance: none;
+    margin: 0 0 -1px;
+    padding: 0.6rem 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    font-family: "Roboto Slab", Georgia, serif;
+    font-weight: 400;
+    font-size: 1.15rem;
+    line-height: 1.3;
+    color: var(--global-text-color-light);
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+  .nb-tab:hover {
+    color: var(--global-text-color);
+  }
+  .nb-tab[hidden] {
+    display: none;
+  }
+  .nb-tab[aria-selected="true"] {
+    color: var(--global-text-color);
+    border-bottom-color: var(--nb-accent);
+  }
+  .nb-tab:focus-visible,
+  .nb-locate:focus-visible,
+  .nb-more:focus-visible,
+  .nb-zoom button:focus-visible,
+  .nb-summary:focus-visible,
+  .nb-link:focus-visible {
+    outline: 2px solid var(--nb-accent);
+    outline-offset: 3px;
+  }
+  .nb-count {
+    margin-left: 0.3rem;
+    font-family: Roboto, system-ui, sans-serif;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--global-text-color-light);
+  }
+  .nb-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin: 1rem 0 1.5rem;
+  }
+  .nb-status {
+    flex: 1 1 auto;
+    margin: 0;
+    min-height: 1.5em;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--global-text-color-light);
+  }
+  .nb-locate {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.95rem;
+    border: 1px solid var(--global-text-color-light);
+    border-radius: 999px;
+    background: none;
+    font-size: 0.85rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--global-text-color);
+    cursor: pointer;
+    transition:
+      color 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .nb-locate:hover:not(:disabled) {
+    color: var(--nb-accent);
+    border-color: var(--nb-accent);
+  }
+  .nb-locate:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .nb-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: 2.5rem;
+    margin-bottom: 3rem;
+  }
+  .nb-map {
+    position: sticky;
+    top: 5rem;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    border: 1px solid var(--global-divider-color);
+    border-radius: 14px;
+    background: var(--nb-map-bg);
+  }
+  .nb-map svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    font-family: Roboto, system-ui, sans-serif;
+    user-select: none;
+  }
+  .nb-axis {
+    stroke: var(--global-text-color-light);
+    stroke-width: 0.5;
+    opacity: 0.25;
+  }
+  .nb-ring {
+    fill: none;
+    stroke: var(--global-text-color-light);
+    stroke-width: 0.75;
+    stroke-dasharray: 1.5 4;
+    opacity: 0.6;
+  }
+  .nb-ring-outer {
+    stroke-dasharray: none;
+    opacity: 0.45;
+  }
+  .nb-ring-label,
+  .nb-you-label,
+  .nb-active-label {
+    paint-order: stroke;
+    stroke: var(--nb-map-bg);
+    stroke-linejoin: round;
+  }
+  .nb-ring-label {
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    text-anchor: middle;
+    fill: var(--global-text-color-light);
+    stroke-width: 5px;
+  }
+  .nb-north path {
+    fill: var(--global-text-color-light);
+  }
+  .nb-north text {
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-anchor: middle;
+    fill: var(--global-text-color-light);
+  }
+  .nb-cross {
+    fill: none;
+    stroke: var(--global-text-color-light);
+    stroke-width: 1.25;
+    stroke-linecap: round;
+  }
+  .nb-you {
+    fill: var(--global-theme-color);
+    stroke: var(--nb-map-bg);
+    stroke-width: 2;
+  }
+  .nb-pulse {
+    fill: var(--global-theme-color);
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: nb-pulse 2.4s ease-out infinite;
+  }
+  @keyframes nb-pulse {
+    0% {
+      transform: scale(0.4);
+      opacity: 0.35;
+    }
+    100% {
+      transform: scale(1.3);
+      opacity: 0;
+    }
+  }
+  .nb-you-label {
+    font-size: 9.5px;
+    font-weight: 500;
+    text-anchor: middle;
+    fill: var(--global-theme-color);
+    stroke-width: 4px;
+  }
+  .nb-pin {
+    cursor: pointer;
+    outline: none;
+  }
+  .nb-pin-hit {
+    fill: transparent;
+  }
+  .nb-pin-dot {
+    fill: var(--nb-accent);
+    stroke: var(--nb-map-bg);
+    stroke-width: 2;
+  }
+  .nb-pin-no {
+    font-size: 10.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-anchor: middle;
+    dominant-baseline: central;
+    fill: var(--nb-accent-ink);
+    pointer-events: none;
+  }
+  .nb-pin.is-far .nb-pin-dot {
+    fill: var(--nb-map-bg);
+    stroke: var(--nb-accent);
+    stroke-width: 1.5;
+  }
+  .nb-pin.is-far .nb-pin-no {
+    font-size: 9px;
+    fill: var(--nb-accent);
+  }
+  .nb-pin:hover .nb-pin-dot,
+  .nb-pin.is-active .nb-pin-dot,
+  .nb-pin:focus-visible .nb-pin-dot {
+    stroke: var(--global-text-color);
+  }
+  .nb-pin:focus-visible .nb-pin-dot {
+    stroke-width: 3;
+  }
+  .nb-active {
+    pointer-events: none;
+  }
+  .nb-active-halo {
+    fill: var(--nb-accent);
+    opacity: 0.22;
+  }
+  .nb-active-label {
+    font-size: 11px;
+    font-weight: 500;
+    fill: var(--global-text-color);
+    stroke-width: 5px;
+  }
+  .nb-zoom {
+    position: absolute;
+    right: 0.6rem;
+    bottom: 0.6rem;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--global-text-color-light);
+    border-radius: 8px;
+    background: var(--global-bg-color);
+  }
+  .nb-zoom button {
+    width: 2.1rem;
+    height: 2.1rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 1.15rem;
+    line-height: 1;
+    color: var(--global-text-color);
+    cursor: pointer;
+  }
+  .nb-zoom button + button {
+    border-top: 1px solid var(--global-divider-color);
+  }
+  .nb-zoom button:hover:not(:disabled) {
+    color: var(--nb-accent);
+  }
+  .nb-zoom button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .nb-zoom button:focus-visible {
+    outline-offset: -3px;
+  }
+  .nb-item {
+    border-bottom: 1px solid var(--global-divider-color);
+  }
+  .nb-summary {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto auto;
+    align-items: baseline;
+    column-gap: 0.5rem;
+    padding: 1rem 0;
+    list-style: none;
+    cursor: pointer;
+  }
+  .nb-item:first-child .nb-summary {
+    padding-top: 0.25rem;
+  }
+  .nb-summary::-webkit-details-marker {
+    display: none;
+  }
+  .nb-rank {
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    color: var(--global-text-color-light);
+  }
+  .nb-name {
+    display: block;
+    font-family: "Roboto Slab", Georgia, serif;
+    font-weight: 400;
+    font-size: 1.15rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    color: var(--global-text-color);
+    transition: color 0.2s ease;
+  }
+  .nb-summary:hover .nb-name,
+  .nb-item[open] .nb-name {
+    color: var(--nb-accent);
+  }
+  .nb-tags {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: var(--global-text-color-light);
+  }
+  .nb-dist {
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--global-text-color);
+  }
+  .nb-dir {
+    display: inline-block;
+    min-width: 1.6rem;
+    margin-left: 0.4rem;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--global-text-color-light);
+  }
+  .nb-chev {
+    margin-left: 0.35rem;
+    font-size: 0.7rem;
+    color: var(--global-text-color-light);
+    transition: transform 0.2s ease;
+  }
+  .nb-item[open] .nb-chev {
+    transform: rotate(180deg);
+  }
+  .nb-body {
+    padding: 0 0 1.25rem 2.75rem;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--global-text-color);
+  }
+  .nb-body p {
+    margin: 0 0 0.65rem;
+  }
+  .nb-note {
+    padding-left: 0.8rem;
+    border-left: 2px solid var(--nb-accent);
+    font-style: italic;
+  }
+  .nb-facts {
+    font-size: 0.85rem;
+    color: var(--global-text-color-light);
+  }
+  .nb-flag {
+    font-size: 0.85rem;
+    color: var(--nb-accent);
+  }
+  .nb-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--global-text-color);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+  .nb-link:hover {
+    color: var(--nb-accent);
+    text-decoration: none;
+  }
+  .nb-more {
+    margin-top: 1.25rem;
+    padding: 0.5rem 0;
+    border: 0;
+    background: none;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--global-text-color);
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+  .nb-more:hover {
+    color: var(--nb-accent);
+  }
+  .nb-empty,
+  .nb-nojs {
+    margin: 0;
+    padding: 0.5rem 0 1rem;
+    font-size: 0.95rem;
+    color: var(--global-text-color-light);
+  }
+  @media (max-width: 767.98px) {
+    .nb-h1 {
+      font-size: 2rem;
+    }
+    .nb-intro {
+      font-size: 1.1rem;
+      margin-bottom: 1.5rem;
+    }
+    .nb-meta {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .nb-layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+    }
+    .nb-map {
+      position: relative;
+      top: auto;
+    }
+    .nb-body {
+      padding-left: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nb-pulse {
+      animation: none;
+      opacity: 0.18;
+    }
+    .nb-back,
+    .nb-tab,
+    .nb-locate,
+    .nb-name,
+    .nb-chev,
+    .nb-link,
+    .nb-more {
+      transition: none;
+    }
+  }
+---
+
+<header class="nb-head">
+  <a class="nb-back" href="{{ '/projects/food/' | relative_url }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Food</span></a>
+  <h1 class="nb-h1">Nearby</h1>
+  <p class="nb-intro">The closest places from my two lists, wherever you happen to be standing.</p>
+</header>
+
+<div class="nb" id="nearby" data-cat="food">
+  <noscript>
+    <style>
+      .nb-tabs,
+      .nb-meta,
+      .nb-layout {
+        display: none;
+      }
+    </style>
+    <p class="nb-nojs">
+      This page needs JavaScript to work out what is close to you. Both lists are also on Google Maps:
+      <a href="https://www.google.com/maps/@/data=!3m1!4b1!4m3!11m2!2s1JX_FtCBNxg0J25yK-7TsV5Wc5jI!3e3" rel="noopener">Good Food</a> and
+      <a href="https://maps.app.goo.gl/hvMzCtZQwopoSAti7" rel="noopener">Good Coffee</a>.
+    </p>
+  </noscript>
+
+  <div class="nb-tabs" role="tablist" aria-label="Lists">
+    <button type="button" class="nb-tab" role="tab" id="nb-tab-food" data-cat="food" aria-selected="true" aria-controls="nb-panel">
+      Good Food<span class="nb-count"></span>
+    </button>
+    <button type="button" class="nb-tab" role="tab" id="nb-tab-coffee" data-cat="coffee" aria-selected="false" aria-controls="nb-panel" tabindex="-1">
+      Good Coffee<span class="nb-count"></span>
+    </button>
+  </div>
+
+  <div class="nb-meta">
+    <p class="nb-status" id="nb-status" role="status"></p>
+    <button type="button" class="nb-locate" id="nb-locate">
+      <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span>Use my location</span>
+    </button>
+  </div>
+
+  <div class="nb-layout" id="nb-panel" role="tabpanel" aria-labelledby="nb-tab-food">
+    <div class="nb-map">
+      <svg id="nb-svg" viewBox="-180 -180 360 360" role="group" aria-label="Sketch map of the places listed here, north at the top"></svg>
+      <div class="nb-zoom">
+        <button type="button" id="nb-zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" id="nb-zoom-out" aria-label="Zoom out">&minus;</button>
+      </div>
+    </div>
+    <div class="nb-side">
+      <div class="nb-list" id="nb-list"></div>
+      <button type="button" class="nb-more" id="nb-more" hidden>Show more</button>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="nearby-data">
+  {{ site.data.food_places | jsonify | replace: '</', '<\/' }}
+</script>
+<script defer src="{{ '/assets/js/food-nearby.js' | relative_url | bust_file_cache }}"></script>

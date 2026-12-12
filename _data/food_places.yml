@@ -1,0 +1,207 @@
+# Places shown on /projects/food/nearby/, one list per tab.
+#
+# Each place:
+#   name:    required
+#   lat:     required, decimal degrees
+#   lng:     required, decimal degrees
+#   desc:    what makes it worth going back to (shown when the row is opened)
+#   note:    a short personal note, shown as a quote under the description
+#   type:    kind of place, shown under the name, e.g. Izakaya
+#   tags:    optional; a few words to show under the name instead of the type
+#   price:   price range as Google shows it
+#   rating:  Google rating, with reviews: the number of reviews behind it
+#   address: street address
+#   approx:  set to a landmark name when the pin marks that landmark (a mall, a building) and not the door
+#   paused:  true when the place was temporarily closed at the last check
+#   url:     Google Maps link; without one the page searches Maps for the name around the pin
+
+food: []
+
+coffee:
+  - name: "Starbucks - Fusionopolis"
+    lat: 1.299287
+    lng: 103.787471
+    type: "Cafe"
+    price: "$1–20"
+    rating: 3.9
+    reviews: 239
+    address: "1, Fusionopolis Way, Queenstown, Singapore, 138632"
+  - name: "Starbucks OCBC Centre"
+    lat: 1.285099
+    lng: 103.849825
+    type: "Cafe"
+    price: "$10–20"
+    rating: 4.1
+    reviews: 251
+    address: "63, Chulia Street #01-01A/01B OCBC Centre East, Downtown Core, Singapore, 049514"
+  - name: "Starbucks - Parkland Green"
+    lat: 1.299350
+    lng: 103.906600
+    type: "Cafe"
+    price: "$10–20"
+    rating: 4.1
+    reviews: 632
+    address: "920, East Coast Parkway, Marine Parade, Singapore"
+    approx: "Parkland Green"
+  - name: "Starbucks - Katong Square"
+    lat: 1.304704
+    lng: 103.904801
+    type: "Cafe"
+    price: "$10–20"
+    rating: 4.1
+    reviews: 420
+    address: "86, East Coast Road, Marine Parade, Singapore, 428788"
+    approx: "Katong Square"
+  - name: "NYLON COFFEE SG"
+    lat: 1.276814
+    lng: 103.839832
+    type: "Coffee shop"
+    price: "$1–10"
+    rating: 4.7
+    reviews: 2353
+    address: "Cantonment Road, Bukit Merah, Singapore, 081002"
+  - name: "Starbucks - Westgate"
+    lat: 1.334194
+    lng: 103.742867
+    type: "Cafe"
+    price: "$10–20"
+    rating: 3.9
+    reviews: 810
+    address: "3, Gateway Drive, West Region, Singapore, 608532"
+    approx: "Westgate"
+  - name: "Alchemist International Plaza"
+    lat: 1.275755
+    lng: 103.845900
+    type: "Coffee shop"
+    price: "$1–10"
+    rating: 4.5
+    reviews: 179
+    address: "10, Anson Road, Downtown Core, Singapore, 079903"
+    approx: "International Plaza"
+  - name: "Starbucks - One Holland Village"
+    lat: 1.311156
+    lng: 103.793961
+    type: "Coffee shop"
+    price: "$1–10"
+    rating: 3.9
+    reviews: 140
+    address: "7, Holland Village Way, Queenstown, Singapore, 275748"
+  - name: "Alchemist The Heeren"
+    lat: 1.302667
+    lng: 103.837389
+    type: "Coffee shop"
+    price: "$1–10"
+    rating: 4.2
+    reviews: 879
+    address: "260, Orchard Road, Orchard, Singapore, 238855"
+    approx: "The Heeren"
+  - name: "Alchemist Funan"
+    lat: 1.291313
+    lng: 103.849947
+    type: "Coffee shop"
+    price: "$1–10"
+    rating: 4.3
+    reviews: 95
+    address: "107, North Bridge Road, Downtown Core, Singapore, 179105"
+    approx: "Funan"
+  - name: "Cedele - The Star"
+    lat: 1.306830
+    lng: 103.788420
+    type: "Bakery"
+    price: "$10–20"
+    rating: 3.5
+    reviews: 577
+    address: "1, Vista Exchange Green, Queenstown, Singapore"
+    approx: "The Star Vista"
+  - name: "O'Coffee Club Jun Xin Building"
+    lat: 1.296491
+    lng: 103.854381
+    type: "Cafe"
+    price: "$10–20"
+    rating: 4.2
+    reviews: 95
+    address: "402, Seah Street, Downtown Core, Singapore, 188382"
+    approx: "Jun Xin Building"
+  - name: "Starbucks Guoco Tower"
+    lat: 1.277050
+    lng: 103.845470
+    type: "Cafe"
+    price: "$1–10"
+    rating: 3.9
+    reviews: 296
+    address: "1, Wallich Street, Downtown Core, Singapore"
+    approx: "Guoco Tower"
+  - name: "Miracle Coffee"
+    lat: 1.286140
+    lng: 103.859230
+    type: "Cafe"
+    price: "$10–20"
+    rating: 3.9
+    reviews: 393
+    address: "6, Bayfront Avenue, Downtown Core, Singapore"
+    approx: "ArtScience Museum"
+  - name: "Starbucks One Fullerton"
+    lat: 1.285620
+    lng: 103.854018
+    type: "Cafe"
+    price: "$10–20"
+    rating: 4.1
+    reviews: 760
+    address: "1, Fullerton Road #01-04 One Fullerton, Downtown Core, Singapore, 049213"
+  - name: "Onion Cafe Gwangjang Market Branch"
+    lat: 37.569783
+    lng: 127.000655
+    type: "Coffee shop"
+    price: "₩10,000–20,000"
+    rating: 4.1
+    reviews: 593
+    address: "Changgyeonggung-ro 12-gil, Jongno 1·2·3·4(ilisamsa)-ga-dong, Seoul, 03195"
+    approx: "Gwangjang Market"
+  - name: "Cafe Onion Seongsu"
+    lat: 37.544714
+    lng: 127.058232
+    type: "Cafe"
+    price: "₩10,000–20,000"
+    rating: 4.2
+    reviews: 3617
+    address: "8, Achasan-ro 9-gil, Seongsu 2(i)-ga 3(sam)-dong, Seoul, 04797"
+  - name: "Cafe Archivist"
+    lat: 37.582230
+    lng: 126.972653
+    type: "Coffee shop"
+    price: "₩1–20,000"
+    rating: 4.5
+    reviews: 145
+    address: "Hyoja-ro 13-gil, Cheongunhyoja-dong, Seoul, 03042"
+  - name: "Anthracite Coffee Seogyo"
+    lat: 37.555495
+    lng: 126.911683
+    type: "Cafe"
+    price: "₩10,000–20,000"
+    rating: 4.3
+    reviews: 760
+    address: "World Cup-ro 12-gil, Seogyo-dong, Seoul, 04003"
+  - name: "Fuglen Seoul"
+    lat: 37.548374
+    lng: 126.922844
+    type: "Cafe"
+    price: "₩1–10,000"
+    rating: 4.6
+    reviews: 141
+    address: "43, Wausan-ro, Seogang-dong, Seoul, 04049"
+  - name: "Fuglen Tokyo"
+    lat: 35.666644
+    lng: 139.692426
+    type: "Coffee shop"
+    price: "¥1–1,000"
+    rating: 4.3
+    reviews: 3908
+    address: "Inokashira Street, Shibuya, Tokyo, 150-0041"
+  - name: "Cafe Joselo"
+    lat: 19.429978
+    lng: -99.196633
+    type: "Coffee shop"
+    price: "MX$100–200"
+    rating: 4.4
+    reviews: 986
+    address: "Avenida Emilio Castelar, Miguel Hidalgo, 11550"

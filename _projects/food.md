@@ -96,6 +96,10 @@ _styles: >
   .food-menu a:focus-visible .food-go i {
     transform: translate(3px, -3px);
   }
+  .food-menu a:hover .food-go-here i,
+  .food-menu a:focus-visible .food-go-here i {
+    transform: translateX(3px);
+  }
   @media (max-width: 576px) {
     .food-hero img {
       aspect-ratio: 4 / 3;
@@ -128,7 +132,7 @@ _styles: >
   {% include figure.liquid loading="eager" path="assets/img/food.jpg" sizes="(min-width: 1000px) 970px, 95vw" alt="A table of lamb dishes, skewers and spiced flatbread" %}
 </div>
 
-<p class="food-intro">Three maps I keep adding to. Every pin is somewhere I would happily go back to.</p>
+<p class="food-intro">Three maps I keep adding to, and one page that finds what is close to you. Every pin is somewhere I would happily go back to.</p>
 
 <ul class="food-menu">
   <li>
@@ -159,6 +163,16 @@ _styles: >
         <span class="food-note">A shared map of Singapore. Anyone can edit it, so add your own favourites.</span>
       </span>
       <span class="food-go"><span>Google Maps</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></span>
+    </a>
+  </li>
+  <li>
+    <a href="{{ '/projects/food/nearby/' | relative_url }}">
+      <span class="food-no">04</span>
+      <span>
+        <span class="food-name">Nearby</span>
+        <span class="food-note">The closest places from Good Food and Good Coffee, sorted by how far they are from you.</span>
+      </span>
+      <span class="food-go food-go-here"><span>Open</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
     </a>
   </li>
 </ul>
