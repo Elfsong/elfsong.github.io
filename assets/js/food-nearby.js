@@ -648,7 +648,10 @@
       } else if (seen === total) {
         text = (total === 1 ? "The only place" : "All " + total + " places") + (total === 1 ? " is" : " are") + " on the map.";
       } else {
-        text = seen + " of " + total + " places on the map. " + (state.viewKm < ZOOM_MAX_KM ? "Zoom out for more." : "The rest are further afield.");
+        // Only promise more where zooming out can deliver it: places in other cities never reach this map.
+        var inReach = 0;
+        for (var i = 0; i < total && view.all[i].km <= ZOOM_MAX_KM; i++) inReach += 1;
+        text = seen + " of " + total + " places on the map. " + (seen < inReach && state.viewKm < ZOOM_MAX_KM ? "Zoom out for more." : "The rest are further afield.");
       }
       tallyEl.textContent = text;
     }
@@ -926,6 +929,28 @@
     }
     mapEl.addEventListener("touchend", endPinch);
     mapEl.addEventListener("touchcancel", endPinch);
+
+    // Safari reports a trackpad pinch as a gesture of its own, with the scale so far.
+    var gestureKm = null;
+    mapEl.addEventListener("gesturestart", function (event) {
+      event.preventDefault();
+      gestureKm = state.viewKm;
+    });
+    mapEl.addEventListener("gesturechange", function (event) {
+      event.preventDefault();
+      if (gestureKm != null && event.scale > 0) queueZoom(gestureKm / event.scale);
+    });
+    mapEl.addEventListener("gestureend", function () {
+      gestureKm = null;
+    });
+
+    // A double click on the map itself zooms in a step.
+    svg.addEventListener("dblclick", function (event) {
+      var target = event.target;
+      if (target && target.closest && target.closest(".nb-pin")) return;
+      event.preventDefault();
+      setZoom(state.viewKm / ZOOM_STEP);
+    });
 
     mapEl.addEventListener("keydown", function (event) {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
