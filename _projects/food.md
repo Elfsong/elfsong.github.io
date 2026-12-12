@@ -132,7 +132,7 @@ _styles: >
   {% include figure.liquid loading="eager" path="assets/img/food.jpg" sizes="(min-width: 1000px) 970px, 95vw" alt="A table of lamb dishes, skewers and spiced flatbread" %}
 </div>
 
-<p class="food-intro">Three maps I keep adding to, and one page that finds what is close to you. Every pin is somewhere I would happily go back to.</p>
+<p class="food-intro">Two maps I keep adding to, and one page that finds what is close to you. Every pin is somewhere I would happily go back to.</p>
 
 <ul class="food-menu">
   <li>
@@ -156,18 +156,8 @@ _styles: >
     </a>
   </li>
   <li>
-    <a href="https://maps.app.goo.gl/PKJKU7SA4BCrukW96" target="_blank" rel="noopener">
-      <span class="food-no">03</span>
-      <span>
-        <span class="food-name">SG Guide</span>
-        <span class="food-note">A shared map of Singapore. Anyone can edit it, so add your own favourites.</span>
-      </span>
-      <span class="food-go"><span>Google Maps</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></span>
-    </a>
-  </li>
-  <li>
     <a href="{{ '/projects/food/nearby/' | relative_url }}">
-      <span class="food-no">04</span>
+      <span class="food-no">03</span>
       <span>
         <span class="food-name">Nearby</span>
         <span class="food-note">The closest places from Good Food and Good Coffee, sorted by how far they are from you.</span>

@@ -3272,3 +3272,9 @@ coffee:
     reviews: 302
     address: "18 Tú Xương, District 3, Ho Chi Minh City"
     approx: "the street it is on, Tú Xương"
+  - name: "Coffeesmith (Westgate)"
+    lat: 1.334190
+    lng: 103.742870
+    type: "Cafe"
+    address: "Westgate #02-24, 3 Gateway Drive, Singapore"
+    approx: "Westgate"

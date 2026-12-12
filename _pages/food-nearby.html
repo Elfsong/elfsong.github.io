@@ -9,19 +9,30 @@ _styles: >
     display: none;
   }
   .nb {
-    --nb-accent: #c2410c;
+    --nb-food: #c2410c;
+    --nb-coffee: #0f766e;
+    --nb-accent: var(--nb-food);
     --nb-accent-ink: #ffffff;
     --nb-map-bg: color-mix(in srgb, var(--global-text-color) 4%, var(--global-bg-color));
   }
-  .nb[data-cat="coffee"] {
-    --nb-accent: #7c4a21;
-  }
   html[data-theme="dark"] .nb {
-    --nb-accent: #ff9466;
+    --nb-food: #ff9466;
+    --nb-coffee: #5eead4;
     --nb-accent-ink: #1c1c1d;
   }
-  html[data-theme="dark"] .nb[data-cat="coffee"] {
-    --nb-accent: #d9a877;
+  .nb [data-cat="food"] {
+    --nb-accent: var(--nb-food);
+  }
+  .nb [data-cat="coffee"] {
+    --nb-accent: var(--nb-coffee);
+  }
+  .nb-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .nb-back {
     display: inline-flex;
@@ -57,38 +68,57 @@ _styles: >
     line-height: 1.6;
     color: var(--global-text-color);
   }
-  .nb-tabs {
+  .nb-keys {
     display: flex;
-    gap: 1.75rem;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.75rem;
+    padding-bottom: 0.6rem;
     border-bottom: 1px solid var(--global-divider-color);
   }
-  .nb-tab {
+  .nb-key {
     appearance: none;
-    margin: 0 0 -1px;
-    padding: 0.6rem 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0.35rem 0;
     border: 0;
-    border-bottom: 2px solid transparent;
-    border-radius: 0;
     background: none;
     font-family: "Roboto Slab", Georgia, serif;
     font-weight: 400;
     font-size: 1.15rem;
     line-height: 1.3;
-    color: var(--global-text-color-light);
+    color: var(--global-text-color);
     cursor: pointer;
     transition: color 0.2s ease;
   }
-  .nb-tab:hover {
-    color: var(--global-text-color);
-  }
-  .nb-tab[hidden] {
+  .nb-key[hidden] {
     display: none;
   }
-  .nb-tab[aria-selected="true"] {
-    color: var(--global-text-color);
-    border-bottom-color: var(--nb-accent);
+  .nb-swatch {
+    flex: 0 0 auto;
+    width: 0.85rem;
+    height: 0.85rem;
+    border: 2px solid var(--nb-accent);
+    border-radius: 50%;
+    background: var(--nb-accent);
   }
-  .nb-tab:focus-visible,
+  .nb-key[data-cat="coffee"] .nb-swatch {
+    border-radius: 3px;
+  }
+  .nb-key[aria-pressed="false"] {
+    color: var(--global-text-color-light);
+  }
+  .nb-key[aria-pressed="false"] .nb-swatch {
+    background: none;
+  }
+  .nb-key[aria-pressed="false"] .nb-key-name {
+    text-decoration: line-through;
+  }
+  .nb-key:hover {
+    color: var(--nb-accent);
+  }
+  .nb-key:focus-visible,
   .nb-locate:focus-visible,
   .nb-more:focus-visible,
   .nb-zoom button:focus-visible,
@@ -98,7 +128,7 @@ _styles: >
     outline-offset: 3px;
   }
   .nb-count {
-    margin-left: 0.3rem;
+    margin-left: -0.2rem;
     font-family: Roboto, system-ui, sans-serif;
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
@@ -349,11 +379,20 @@ _styles: >
     display: none;
   }
   .nb-rank {
-    font-size: 0.8rem;
-    font-weight: 500;
-    letter-spacing: 0.08em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.55rem;
+    height: 1.55rem;
+    border-radius: 50%;
+    background: var(--nb-accent);
+    font-size: 0.72rem;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: var(--global-text-color-light);
+    color: var(--nb-accent-ink);
+  }
+  .nb-item[data-cat="coffee"] .nb-rank {
+    border-radius: 4px;
   }
   .nb-name {
     display: block;
@@ -491,7 +530,7 @@ _styles: >
       opacity: 0.18;
     }
     .nb-back,
-    .nb-tab,
+    .nb-key,
     .nb-locate,
     .nb-name,
     .nb-chev,
@@ -505,13 +544,13 @@ _styles: >
 <header class="nb-head">
   <a class="nb-back" href="{{ '/projects/food/' | relative_url }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Food</span></a>
   <h1 class="nb-h1">Nearby</h1>
-  <p class="nb-intro">The closest places from my two lists, wherever you happen to be standing.</p>
+  <p class="nb-intro">The closest places from my two lists on one map, wherever you happen to be standing. Round pins are food, square ones are coffee.</p>
 </header>
 
-<div class="nb" id="nearby" data-cat="food">
+<div class="nb" id="nearby">
   <noscript>
     <style>
-      .nb-tabs,
+      .nb-keys,
       .nb-meta,
       .nb-layout {
         display: none;
@@ -524,12 +563,12 @@ _styles: >
     </p>
   </noscript>
 
-  <div class="nb-tabs" role="tablist" aria-label="Lists">
-    <button type="button" class="nb-tab" role="tab" id="nb-tab-food" data-cat="food" aria-selected="true" aria-controls="nb-panel">
-      Good Food<span class="nb-count"></span>
+  <div class="nb-keys" role="group" aria-label="Lists shown">
+    <button type="button" class="nb-key" data-cat="food" aria-pressed="true">
+      <span class="nb-swatch" aria-hidden="true"></span><span class="nb-key-name">Good Food</span><span class="nb-count"></span>
     </button>
-    <button type="button" class="nb-tab" role="tab" id="nb-tab-coffee" data-cat="coffee" aria-selected="false" aria-controls="nb-panel" tabindex="-1">
-      Good Coffee<span class="nb-count"></span>
+    <button type="button" class="nb-key" data-cat="coffee" aria-pressed="true">
+      <span class="nb-swatch" aria-hidden="true"></span><span class="nb-key-name">Good Coffee</span><span class="nb-count"></span>
     </button>
   </div>
 
@@ -540,7 +579,7 @@ _styles: >
     </button>
   </div>
 
-  <div class="nb-layout" id="nb-panel" role="tabpanel" aria-labelledby="nb-tab-food">
+  <div class="nb-layout" id="nb-panel">
     <div class="nb-map">
       <svg id="nb-svg" viewBox="-180 -180 360 360" role="group" aria-label="Sketch map of the places listed here, north at the top"></svg>
       <div class="nb-zoom">

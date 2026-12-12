@@ -19,6 +19,7 @@
   var COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
   var COMPASS_WORDS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
   var CATS = ["food", "coffee"];
+  var CAT_NAMES = { food: "Good Food", coffee: "Good Coffee" };
 
   /* ---------- geometry ---------- */
 
@@ -136,6 +137,7 @@
       if (!p.name || p.lat == null || p.lng == null || !isFinite(lat) || !isFinite(lng)) continue;
       out.push({
         id: cat + "-" + i,
+        cat: cat,
         name: String(p.name),
         lat: lat,
         lng: lng,
@@ -197,6 +199,7 @@
     }
 
     var places = { food: normalise(data.food, "food"), coffee: normalise(data.coffee, "coffee") };
+    var everything = places.food.concat(places.coffee); // one list; each place remembers which of the two it came from
     var clusterCache = {};
 
     var svg = doc.getElementById("nb-svg");
@@ -207,13 +210,12 @@
     var moreBtn = doc.getElementById("nb-more");
     var zoomInBtn = doc.getElementById("nb-zoom-in");
     var zoomOutBtn = doc.getElementById("nb-zoom-out");
-    var panelEl = doc.getElementById("nb-panel");
-    var tabs = Array.prototype.slice.call(rootEl.querySelectorAll('[role="tab"]'));
+    var keys = Array.prototype.slice.call(rootEl.querySelectorAll(".nb-key"));
 
     var reduceMotion = !!(win.matchMedia && win.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
     var state = {
-      cat: "food",
+      on: { food: true, coffee: true }, // which of the two lists are showing
       user: null, // { lat, lng, acc } once the visitor shares a position
       error: null, // "denied" | "failed" | "unsupported"
       locating: false,
@@ -243,9 +245,22 @@
       while (node.firstChild) node.removeChild(node.firstChild);
     }
 
-    /* Works out the centre of the map and ranks the active list around it. */
+    function shownList() {
+      return everything.filter(function (p) {
+        return state.on[p.cat];
+      });
+    }
+
+    function filterKey() {
+      return CATS.filter(function (cat) {
+        return state.on[cat];
+      }).join("+");
+    }
+
+    /* Works out the centre of the map and ranks the places showing around it. */
     function compute() {
-      var list = places[state.cat];
+      var list = shownList();
+      var key = filterKey();
       var center = null;
       view.located = false;
       view.farKm = null;
@@ -263,8 +278,8 @@
         }
       }
       if (!center) {
-        if (!(state.cat in clusterCache)) clusterCache[state.cat] = densestCenter(list);
-        center = clusterCache[state.cat] || DEFAULT_CENTER;
+        if (!(key in clusterCache)) clusterCache[key] = densestCenter(list);
+        center = clusterCache[key] || DEFAULT_CENTER;
       }
 
       var all = list.map(function (p) {
@@ -297,7 +312,7 @@
         if (state.user.acc) text += ", give or take " + formatDistance(state.user.acc / 1000);
         text += ".";
       } else if (state.user) {
-        text = "Nothing on this list within " + FAR_KM + " km of you; the closest is " + formatDistance(view.farKm) + " away. So " + fallback + ".";
+        text = "Nothing here within " + FAR_KM + " km of you; the closest is " + formatDistance(view.farKm) + " away. So " + fallback + ".";
       } else if (state.error === "denied") {
         text = "Location access was declined, so " + fallback + ". You can allow it in your browser's site settings.";
       } else if (state.error === "failed") {
@@ -362,7 +377,8 @@
       nodes.slice(1).forEach(function (node, i) {
         var item = node.item;
         var id = item.place.id;
-        var label = i + 1 + ". " + item.place.name;
+        var cat = item.place.cat;
+        var label = i + 1 + ". " + item.place.name + ", " + CAT_NAMES[cat];
         if (view.located) label += ", " + formatDistance(item.km) + " " + COMPASS_WORDS[compassIndex(item.off.x, item.off.y)];
         if (node.far) label += ", beyond the edge of the map";
 
@@ -373,9 +389,16 @@
           role: "button",
           "aria-label": label,
           "data-id": id,
+          "data-cat": cat,
         });
+        var size = node.far ? 8.5 : PIN_R;
         pin.appendChild(svgEl("circle", { class: "nb-pin-hit", r: 18 }));
-        pin.appendChild(svgEl("circle", { class: "nb-pin-dot", r: node.far ? 8.5 : PIN_R }));
+        // Shape as well as colour tells the two lists apart: food is round, coffee is square.
+        if (cat === "coffee") {
+          pin.appendChild(svgEl("rect", { class: "nb-pin-dot", x: -size + 0.5, y: -size + 0.5, width: size * 2 - 1, height: size * 2 - 1, rx: 3.5 }));
+        } else {
+          pin.appendChild(svgEl("circle", { class: "nb-pin-dot", r: size }));
+        }
         pin.appendChild(svgEl("text", { class: "nb-pin-no", x: 0, y: 0 }, String(i + 1)));
         pin.addEventListener("click", function () {
           openItem(id, false);
@@ -387,7 +410,7 @@
           }
         });
         svg.appendChild(pin);
-        view.pins[id] = { x: node.x, y: node.y, far: node.far, el: pin, name: item.place.name };
+        view.pins[id] = { x: node.x, y: node.y, far: node.far, el: pin, name: item.place.name, cat: cat };
       });
 
       var active = svgEl("g", { class: "nb-active", "aria-hidden": "true" });
@@ -415,6 +438,7 @@
         return;
       }
       layer.removeAttribute("visibility");
+      layer.setAttribute("data-cat", pin.cat);
       var halo = layer.querySelector(".nb-active-halo");
       var label = layer.querySelector(".nb-active-label");
       halo.setAttribute("cx", pin.x.toFixed(1));
@@ -431,10 +455,10 @@
 
     function renderList() {
       clear(listEl);
-      var total = places[state.cat].length;
+      var total = view.all.length;
 
       if (!total) {
-        listEl.appendChild(el("p", "nb-empty", "Nothing on this list yet."));
+        listEl.appendChild(el("p", "nb-empty", "Nothing saved here yet."));
       }
 
       view.ranked.forEach(function (item, i) {
@@ -442,9 +466,13 @@
         var details = el("details", "nb-item");
         details.setAttribute("name", "nb-places"); // one open at a time, where the browser supports it
         details.setAttribute("data-id", p.id);
+        details.setAttribute("data-cat", p.cat);
 
         var summary = el("summary", "nb-summary");
-        summary.appendChild(el("span", "nb-rank", pad2(i + 1)));
+        var rank = el("span", "nb-rank");
+        rank.appendChild(el("span", "nb-rank-no", String(i + 1)));
+        rank.appendChild(el("span", "nb-sr", " " + CAT_NAMES[p.cat]));
+        summary.appendChild(rank);
         var title = el("span", "nb-title");
         title.appendChild(el("span", "nb-name", p.name));
         var tags = p.tags.length ? p.tags : p.type ? [p.type] : [];
@@ -534,41 +562,48 @@
       if (details.scrollIntoView) details.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
     }
 
-    /* ---------- tabs ---------- */
+    /* ---------- the two lists: a colour key that also switches each one on and off ---------- */
 
-    function renderTabs() {
-      rootEl.setAttribute("data-cat", state.cat);
-      tabs.forEach(function (tab) {
-        var on = tab.getAttribute("data-cat") === state.cat;
-        tab.setAttribute("aria-selected", on ? "true" : "false");
-        tab.tabIndex = on ? 0 : -1;
-        if (on) panelEl.setAttribute("aria-labelledby", tab.id);
-        var total = places[tab.getAttribute("data-cat")].length;
-        var count = tab.querySelector(".nb-count");
+    function renderKeys() {
+      keys.forEach(function (key) {
+        var cat = key.getAttribute("data-cat");
+        var total = places[cat].length;
+        key.setAttribute("aria-pressed", state.on[cat] ? "true" : "false");
+        var count = key.querySelector(".nb-count");
         if (count) count.textContent = String(total);
-        tab.hidden = !total && !on; // a list with nothing in it yet does not get a tab
+        key.hidden = !total; // a list with nothing in it yet does not get a key
       });
     }
 
-    function selectCat(cat, fromUser) {
-      if (CATS.indexOf(cat) === -1 || cat === state.cat) return;
-      state.cat = cat;
+    function writeHash() {
+      if (!win.history || !win.history.replaceState) return;
+      var only = state.on.food && state.on.coffee ? "" : state.on.coffee ? "coffee" : "food";
+      try {
+        win.history.replaceState(null, "", only ? "#" + only : win.location.pathname + win.location.search);
+      } catch (e) {
+        /* the list still switches; only the shareable link is lost */
+      }
+    }
+
+    function toggleCat(cat, fromUser) {
+      if (CATS.indexOf(cat) === -1) return;
+      var other = cat === "food" ? "coffee" : "food";
+      if (state.on[cat] && !state.on[other]) {
+        // Switching off the only list showing would leave nothing, so swap to the other one instead.
+        if (!places[other].length) return;
+        state.on[other] = true;
+      }
+      state.on[cat] = !state.on[cat];
       state.shown = PAGE_SIZE;
       state.activeId = null;
       refresh(true);
-      if (fromUser && win.history && win.history.replaceState) {
-        try {
-          win.history.replaceState(null, "", cat === "food" ? win.location.pathname + win.location.search : "#" + cat);
-        } catch (e) {
-          /* the tab still switches; only the shareable #coffee link is lost */
-        }
-      }
+      if (fromUser) writeHash();
     }
 
     function refresh(refit) {
       compute();
       if (refit) fitZoom();
-      renderTabs();
+      renderKeys();
       renderStatus();
       renderMap();
       renderList();
@@ -602,18 +637,9 @@
 
     /* ---------- wiring ---------- */
 
-    tabs.forEach(function (tab, index) {
-      tab.addEventListener("click", function () {
-        selectCat(tab.getAttribute("data-cat"), true);
-      });
-      tab.addEventListener("keydown", function (event) {
-        var step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-        var target = event.key === "Home" ? tabs[0] : event.key === "End" ? tabs[tabs.length - 1] : null;
-        if (step) target = tabs[(index + step + tabs.length) % tabs.length];
-        if (!target) return;
-        event.preventDefault();
-        target.focus();
-        selectCat(target.getAttribute("data-cat"), true);
+    keys.forEach(function (key) {
+      key.addEventListener("click", function () {
+        toggleCat(key.getAttribute("data-cat"), true);
       });
     });
 
@@ -645,13 +671,17 @@
       if (summary) summary.focus();
     });
 
+    // #coffee or #food opens the page on that list alone.
     var hash = (win.location.hash || "").replace("#", "");
-    if (CATS.indexOf(hash) !== -1) state.cat = hash;
-    if (!places[state.cat].length) {
+    if (CATS.indexOf(hash) !== -1 && places[hash].length) {
       CATS.forEach(function (cat) {
-        if (!places[state.cat].length && places[cat].length) state.cat = cat;
+        state.on[cat] = cat === hash;
       });
     }
+    CATS.forEach(function (cat) {
+      if (!places[cat].length) state.on[cat] = false;
+    });
+    if (!state.on.food && !state.on.coffee) state.on.food = true;
 
     rootEl.classList.add("is-ready");
     refresh(true);
@@ -670,7 +700,7 @@
       }
     }
 
-    return { state: state, view: view, locate: locate, selectCat: selectCat };
+    return { state: state, view: view, locate: locate, toggleCat: toggleCat };
   }
 
   var api = {
