@@ -61,11 +61,21 @@ _styles: >
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: 0.4rem 1.25rem;
   }
-  .nb-row-start {
-    justify-content: flex-start;
+  .nb-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 1.4rem;
+  }
+  .nb-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    margin-left: auto;
   }
   .nb-sr {
     position: absolute;
@@ -164,15 +174,14 @@ _styles: >
   }
   .nb-locate {
     flex: 0 0 auto;
-    margin-left: auto;
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.4rem 0.85rem;
+    gap: 0.45rem;
+    padding: 0.32rem 0.75rem;
     border: 1px solid var(--global-text-color-light);
     border-radius: 999px;
     background: none;
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     line-height: 1.2;
     white-space: nowrap;
     color: var(--global-text-color);
@@ -677,22 +686,24 @@ _styles: >
 
   <div class="nb-top" id="nb-top">
     <h1 class="nb-sr">Nearby</h1>
-    <div class="nb-row nb-row-start">
-      <a class="nb-back" href="{{ '/projects/food/' | relative_url }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Food</span></a>
-      <div class="nb-keys" role="group" aria-label="Lists shown">
-        <button type="button" class="nb-key" data-cat="food" aria-pressed="true">
-          <span class="nb-swatch" aria-hidden="true"></span><span class="nb-key-name">Good Food</span><span class="nb-count"></span>
-        </button>
-        <button type="button" class="nb-key" data-cat="coffee" aria-pressed="true">
-          <span class="nb-swatch" aria-hidden="true"></span><span class="nb-key-name">Good Coffee</span><span class="nb-count"></span>
+    <div class="nb-row">
+      <div class="nb-left">
+        <a class="nb-back" href="{{ '/projects/food/' | relative_url }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Food</span></a>
+        <div class="nb-keys" role="group" aria-label="Lists shown">
+          <button type="button" class="nb-key" data-cat="food" aria-pressed="true">
+            <span class="nb-swatch" aria-hidden="true"></span><span class="nb-key-name">Good Food</span><span class="nb-count"></span>
+          </button>
+          <button type="button" class="nb-key" data-cat="coffee" aria-pressed="true">
+            <span class="nb-swatch" aria-hidden="true"></span><span class="nb-key-name">Good Coffee</span><span class="nb-count"></span>
+          </button>
+        </div>
+      </div>
+      <div class="nb-right">
+        <div class="nb-tiers" id="nb-tiers" role="group" aria-label="Zoom to a travel range" hidden></div>
+        <button type="button" class="nb-locate" id="nb-locate">
+          <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span>Use my location</span>
         </button>
       </div>
-    </div>
-    <div class="nb-row">
-      <div class="nb-tiers" id="nb-tiers" role="group" aria-label="Zoom to a travel range" hidden></div>
-      <button type="button" class="nb-locate" id="nb-locate">
-        <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span>Use my location</span>
-      </button>
     </div>
     <p class="nb-sr" id="nb-status" role="status"></p>
   </div>
