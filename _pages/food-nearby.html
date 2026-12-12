@@ -359,6 +359,39 @@ _styles: >
   .nb-zoom button:focus-visible {
     outline-offset: -3px;
   }
+  .nb-band {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin: 2rem 0 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--global-divider-color);
+    font-family: Roboto, system-ui, sans-serif;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--global-text-color);
+  }
+  .nb-band:first-child {
+    margin-top: 0;
+  }
+  .nb-band i {
+    width: 1rem;
+    text-align: center;
+    color: var(--global-text-color-light);
+  }
+  .nb-band .nb-count {
+    margin-left: 0;
+    letter-spacing: 0;
+  }
+  .nb-band-none {
+    margin: 0;
+    padding: 0.75rem 0 0;
+    font-size: 0.9rem;
+    color: var(--global-text-color-light);
+  }
   .nb-item {
     border-bottom: 1px solid var(--global-divider-color);
   }
@@ -371,7 +404,7 @@ _styles: >
     list-style: none;
     cursor: pointer;
   }
-  .nb-item:first-child .nb-summary {
+  .nb-list > .nb-item:first-child .nb-summary {
     padding-top: 0.25rem;
   }
   .nb-summary::-webkit-details-marker {

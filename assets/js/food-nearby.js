@@ -9,6 +9,7 @@
   var SVG_NS = "http://www.w3.org/2000/svg";
   var MAP_R = 150; // outer ring radius, in SVG units
   var RIM_R = 164; // where places beyond the outer ring are parked
+  var EDGE_R = 168; // no pin centre goes further out than this
   var PIN_R = 11;
   var RADII_KM = [0.3, 0.6, 1.5, 3, 6, 15, 30, 60, 150]; // each one splits into three round rings
   var FIT_COUNT = 5; // the map opens wide enough to hold this many places
@@ -172,6 +173,24 @@
 
   function walkMinutes(km) {
     return Math.max(1, Math.round((km * 1.3 * 1000) / 80)); // streets run about 1.3x the straight line
+  }
+
+  // How you would get there: on foot within ten minutes, by bus or MRT, by taxi, or not today.
+  var WALK_MIN = 10;
+  var TRANSIT_KM = 6;
+  var TAXI_KM = 40;
+  var BANDS = [
+    { id: "walk", label: "Within a " + WALK_MIN + "-minute walk", icon: "fa-person-walking" },
+    { id: "transit", label: "A bus or MRT ride away", icon: "fa-train-subway" },
+    { id: "taxi", label: "Worth a taxi", icon: "fa-taxi" },
+    { id: "trip", label: "Another trip", icon: "fa-plane" },
+  ];
+
+  function bandIndex(km) {
+    if (walkMinutes(km) <= WALK_MIN) return 0;
+    if (km <= TRANSIT_KM) return 1;
+    if (km <= TAXI_KM) return 2;
+    return 3;
   }
 
   function pad2(n) {
@@ -373,6 +392,14 @@
         nodes.push({ x: x, y: y, far: far, item: item });
       });
       relax(nodes, PIN_R * 2 + 1);
+      // Nudging crowded pins apart must not push one off the edge of the drawing.
+      nodes.forEach(function (node) {
+        var reach = Math.sqrt(node.x * node.x + node.y * node.y);
+        if (reach > EDGE_R) {
+          node.x = (node.x / reach) * EDGE_R;
+          node.y = (node.y / reach) * EDGE_R;
+        }
+      });
 
       nodes.slice(1).forEach(function (node, i) {
         var item = node.item;
@@ -461,8 +488,40 @@
         listEl.appendChild(el("p", "nb-empty", "Nothing saved here yet."));
       }
 
+      // Once we know where the visitor is, the list is split by how they would get to each place.
+      var bandCounts = [0, 0, 0, 0];
+      if (view.located) {
+        view.all.forEach(function (item) {
+          bandCounts[bandIndex(item.km)] += 1;
+        });
+      }
+      var lastBand = -1;
+      function bandHeading(index) {
+        var band = BANDS[index];
+        var heading = el("h2", "nb-band");
+        heading.setAttribute("data-band", band.id);
+        var icon = el("i", "fa-solid " + band.icon);
+        icon.setAttribute("aria-hidden", "true");
+        heading.appendChild(icon);
+        heading.appendChild(el("span", "nb-band-name", band.label));
+        heading.appendChild(el("span", "nb-count", String(bandCounts[index])));
+        listEl.appendChild(heading);
+      }
+      if (view.located && total && !bandCounts[0]) {
+        bandHeading(0);
+        listEl.appendChild(el("p", "nb-band-none", "Nothing this close."));
+        lastBand = 0;
+      }
+
       view.ranked.forEach(function (item, i) {
         var p = item.place;
+        if (view.located) {
+          var band = bandIndex(item.km);
+          if (band !== lastBand) {
+            bandHeading(band);
+            lastBand = band;
+          }
+        }
         var details = el("details", "nb-item");
         details.setAttribute("name", "nb-places"); // one open at a time, where the browser supports it
         details.setAttribute("data-id", p.id);
@@ -717,6 +776,7 @@
     mapsUrl: mapsUrl,
     ratingText: ratingText,
     walkMinutes: walkMinutes,
+    bandIndex: bandIndex,
   };
 
   if (typeof module !== "undefined" && module.exports) {
