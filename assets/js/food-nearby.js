@@ -767,6 +767,7 @@
         if (view.located) blockers.push(YOU);
       }
       var spots = {};
+      var halos = [];
       var labels = [];
       // Writes a ring's label along the ring: the fullest wording that fits. Says where it went and how much
       // of the ring it takes up, in degrees either side, so the line can be left out there.
@@ -783,7 +784,14 @@
           var room = Math.min(170, (((width * 0.75 + 12) / r) * 180) / Math.PI);
           var id = "nb-arc-" + key.replace(/[^a-z0-9]/gi, "_");
           labels.push(svgEl("path", { id: id, class: "nb-arc", d: lower ? ringArc(r, deg + room, deg - room, 0) : ringArc(r, deg - room, deg + room, 1) }));
-          var attrs = { class: cls, dy: "3.4" }; // half the height of a capital, so the line runs through the middle of the letters
+          // The wording is drawn twice: first as a soft outline in the colour of the map, to lift it off whatever
+          // crosses behind, then the letters themselves on top. One element doing both would not do: along a
+          // path each letter is painted on its own, and its outline would eat into the letter before it.
+          var attrs = { class: cls.replace("-label", "-halo"), dy: "3.4", "aria-hidden": "true" }; // dy: half the height of a capital, so the line runs through the middle of the letters
+          var halo = svgEl("text", attrs);
+          halo.appendChild(svgEl("textPath", { href: "#" + id, startOffset: "50%" }, texts[i]));
+          halos.push(halo);
+          attrs = { class: cls, dy: "3.4" };
           if (band) attrs["data-band"] = band;
           var text = svgEl("text", attrs);
           text.appendChild(svgEl("textPath", { href: "#" + id, startOffset: "50%" }, texts[i]));
@@ -832,7 +840,7 @@
         if (view.located && ringKm > WALK_KM * 0.6 && ringKm < TAXI_KM * 1.6) continue;
         edge("nb-ring", null, rr, label("km" + ringKm, "nb-ring-label", null, rr, [formatRing(ringKm)], 5.2));
       }
-      labels.forEach(function (node) {
+      halos.concat(labels).forEach(function (node) {
         backLayer.appendChild(node);
       });
       view.spots = spots;
