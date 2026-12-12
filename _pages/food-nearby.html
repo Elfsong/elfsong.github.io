@@ -14,11 +14,28 @@ _styles: >
     --nb-accent: var(--nb-food);
     --nb-accent-ink: #ffffff;
     --nb-map-bg: color-mix(in srgb, var(--global-text-color) 4%, var(--global-bg-color));
+    --nb-walk: #6f9080;
+    --nb-transit: #7189a8;
+    --nb-taxi: #a89172;
+    --nb-tint: 13%;
   }
   html[data-theme="dark"] .nb {
     --nb-food: #ff9466;
     --nb-coffee: #5eead4;
     --nb-accent-ink: #1c1c1d;
+    --nb-walk: #8fb3a1;
+    --nb-transit: #93aacb;
+    --nb-taxi: #c9b08d;
+    --nb-tint: 16%;
+  }
+  .nb [data-band="walk"] {
+    --nb-band: var(--nb-walk);
+  }
+  .nb [data-band="transit"] {
+    --nb-band: var(--nb-transit);
+  }
+  .nb [data-band="taxi"] {
+    --nb-band: var(--nb-taxi);
   }
   .nb [data-cat="food"] {
     --nb-accent: var(--nb-food);
@@ -119,12 +136,16 @@ _styles: >
   }
   .nb-key:focus-visible,
   .nb-locate:focus-visible,
-  .nb-more:focus-visible,
   .nb-zoom button:focus-visible,
-  .nb-summary:focus-visible,
+  .nb-zoom input:focus-visible,
+  .nb-tier:focus-visible,
+  .nb-card-close:focus-visible,
   .nb-link:focus-visible {
     outline: 2px solid var(--nb-accent);
     outline-offset: 3px;
+  }
+  .nb-tier:focus-visible {
+    outline-color: var(--global-text-color);
   }
   .nb-count {
     margin-left: -0.2rem;
@@ -138,7 +159,7 @@ _styles: >
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem 1.5rem;
-    margin: 1rem 0 1.5rem;
+    margin: 1rem 0 1.1rem;
   }
   .nb-status {
     flex: 1 1 auto;
@@ -174,17 +195,72 @@ _styles: >
     opacity: 0.6;
     cursor: progress;
   }
-  .nb-layout {
+  .nb-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin-bottom: 0.9rem;
+  }
+  .nb-tiers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .nb-tiers[hidden] {
+    display: none;
+  }
+  .nb-tier {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.32rem 0.75rem 0.32rem 0.6rem;
+    border: 1px solid var(--global-divider-color);
+    border-radius: 999px;
+    background: none;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    color: var(--global-text-color);
+    cursor: pointer;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .nb-tier-ring {
+    flex: 0 0 auto;
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 1.5px solid var(--nb-band);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--nb-band) 30%, var(--global-bg-color));
+  }
+  .nb-tier:hover,
+  .nb-tier[aria-pressed="true"] {
+    border-color: var(--nb-band);
+  }
+  .nb-tier[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--nb-band) 18%, var(--global-bg-color));
+  }
+  .nb-tally {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    color: var(--global-text-color-light);
+  }
+  .nb-stage {
     display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    align-items: start;
-    gap: 2.5rem;
+    grid-template-columns: minmax(0, 1fr);
     margin-bottom: 3rem;
   }
   .nb-map {
-    position: sticky;
-    top: 5rem;
-    aspect-ratio: 1 / 1;
+    grid-area: 1 / 1;
+    position: relative;
+    aspect-ratio: 3 / 2;
+    min-height: 20rem;
+    max-height: 82vh;
     overflow: hidden;
     border: 1px solid var(--global-divider-color);
     border-radius: 14px;
@@ -197,10 +273,15 @@ _styles: >
     font-family: Roboto, system-ui, sans-serif;
     user-select: none;
   }
+  .nb-zone {
+    fill: color-mix(in srgb, var(--nb-band) var(--nb-tint), var(--nb-map-bg));
+    stroke: var(--nb-band);
+    stroke-width: 1;
+  }
   .nb-axis {
     stroke: var(--global-text-color-light);
     stroke-width: 0.5;
-    opacity: 0.25;
+    opacity: 0.2;
   }
   .nb-ring {
     fill: none;
@@ -209,24 +290,31 @@ _styles: >
     stroke-dasharray: 1.5 4;
     opacity: 0.6;
   }
-  .nb-ring-outer {
-    stroke-dasharray: none;
-    opacity: 0.45;
-  }
   .nb-ring-label,
+  .nb-zone-label,
   .nb-you-label,
   .nb-active-label {
     paint-order: stroke;
     stroke: var(--nb-map-bg);
     stroke-linejoin: round;
   }
-  .nb-ring-label {
+  .nb-ring-label,
+  .nb-zone-label {
     font-size: 9.5px;
-    letter-spacing: 0.04em;
     font-variant-numeric: tabular-nums;
     text-anchor: middle;
-    fill: var(--global-text-color-light);
     stroke-width: 5px;
+    pointer-events: none;
+  }
+  .nb-ring-label {
+    letter-spacing: 0.04em;
+    fill: var(--global-text-color-light);
+  }
+  .nb-zone-label {
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    fill: color-mix(in srgb, var(--nb-band) 68%, var(--global-text-color));
   }
   .nb-north path {
     fill: var(--global-text-color-light);
@@ -272,6 +360,7 @@ _styles: >
     text-anchor: middle;
     fill: var(--global-theme-color);
     stroke-width: 4px;
+    pointer-events: none;
   }
   .nb-pin {
     cursor: pointer;
@@ -283,40 +372,23 @@ _styles: >
   .nb-pin-dot {
     fill: var(--nb-accent);
     stroke: var(--nb-map-bg);
-    stroke-width: 2;
-  }
-  .nb-pin-no {
-    font-size: 10.5px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    text-anchor: middle;
-    dominant-baseline: central;
-    fill: var(--nb-accent-ink);
-    pointer-events: none;
-  }
-  .nb-pin.is-far .nb-pin-dot {
-    fill: var(--nb-map-bg);
-    stroke: var(--nb-accent);
     stroke-width: 1.5;
-  }
-  .nb-pin.is-far .nb-pin-no {
-    font-size: 9px;
-    fill: var(--nb-accent);
   }
   .nb-pin:hover .nb-pin-dot,
   .nb-pin.is-active .nb-pin-dot,
   .nb-pin:focus-visible .nb-pin-dot {
     stroke: var(--global-text-color);
   }
+  .nb-pin.is-active .nb-pin-dot,
   .nb-pin:focus-visible .nb-pin-dot {
-    stroke-width: 3;
+    stroke-width: 2.5;
   }
   .nb-active {
     pointer-events: none;
   }
   .nb-active-halo {
     fill: var(--nb-accent);
-    opacity: 0.22;
+    opacity: 0.25;
   }
   .nb-active-label {
     font-size: 11px;
@@ -329,10 +401,10 @@ _styles: >
     right: 0.6rem;
     bottom: 0.6rem;
     display: flex;
-    flex-direction: column;
-    overflow: hidden;
+    align-items: center;
+    padding: 0 0.2rem;
     border: 1px solid var(--global-text-color-light);
-    border-radius: 8px;
+    border-radius: 999px;
     background: var(--global-bg-color);
   }
   .nb-zoom button {
@@ -340,14 +412,12 @@ _styles: >
     height: 2.1rem;
     padding: 0;
     border: 0;
+    border-radius: 50%;
     background: none;
     font-size: 1.15rem;
     line-height: 1;
     color: var(--global-text-color);
     cursor: pointer;
-  }
-  .nb-zoom button + button {
-    border-top: 1px solid var(--global-divider-color);
   }
   .nb-zoom button:hover:not(:disabled) {
     color: var(--nb-accent);
@@ -356,129 +426,101 @@ _styles: >
     opacity: 0.35;
     cursor: default;
   }
-  .nb-zoom button:focus-visible {
-    outline-offset: -3px;
-  }
-  .nb-band {
-    display: flex;
-    align-items: baseline;
-    gap: 0.6rem;
-    margin: 2rem 0 0;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid var(--global-divider-color);
-    font-family: Roboto, system-ui, sans-serif;
-    font-size: 0.75rem;
-    font-weight: 500;
-    line-height: 1.4;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--global-text-color);
-  }
-  .nb-band:first-child {
-    margin-top: 0;
-  }
-  .nb-band i {
-    width: 1rem;
-    text-align: center;
-    color: var(--global-text-color-light);
-  }
-  .nb-band .nb-count {
-    margin-left: 0;
-    letter-spacing: 0;
-  }
-  .nb-band-none {
+  .nb-zoom input {
+    width: 6.5rem;
     margin: 0;
-    padding: 0.75rem 0 0;
-    font-size: 0.9rem;
-    color: var(--global-text-color-light);
-  }
-  .nb-item {
-    border-bottom: 1px solid var(--global-divider-color);
-  }
-  .nb-summary {
-    display: grid;
-    grid-template-columns: 2.25rem minmax(0, 1fr) auto auto;
-    align-items: baseline;
-    column-gap: 0.5rem;
-    padding: 1rem 0;
-    list-style: none;
+    accent-color: var(--global-text-color-light);
     cursor: pointer;
   }
-  .nb-list > .nb-item:first-child .nb-summary {
-    padding-top: 0.25rem;
+  .nb-zoom button:focus-visible,
+  .nb-zoom input:focus-visible {
+    outline-offset: -3px;
   }
-  .nb-summary::-webkit-details-marker {
-    display: none;
-  }
-  .nb-rank {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.55rem;
-    height: 1.55rem;
-    border-radius: 50%;
-    background: var(--nb-accent);
-    font-size: 0.72rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--nb-accent-ink);
-  }
-  .nb-item[data-cat="coffee"] .nb-rank {
-    border-radius: 4px;
-  }
-  .nb-name {
-    display: block;
-    font-family: "Roboto Slab", Georgia, serif;
-    font-weight: 400;
-    font-size: 1.15rem;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
-    color: var(--global-text-color);
-    transition: color 0.2s ease;
-  }
-  .nb-summary:hover .nb-name,
-  .nb-item[open] .nb-name {
-    color: var(--nb-accent);
-  }
-  .nb-tags {
-    display: block;
-    margin-top: 0.2rem;
-    font-size: 0.85rem;
-    line-height: 1.4;
-    color: var(--global-text-color-light);
-  }
-  .nb-dist {
-    font-size: 0.9rem;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    color: var(--global-text-color);
-  }
-  .nb-dir {
-    display: inline-block;
-    min-width: 1.6rem;
-    margin-left: 0.4rem;
-    font-size: 0.72rem;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    color: var(--global-text-color-light);
-  }
-  .nb-chev {
-    margin-left: 0.35rem;
-    font-size: 0.7rem;
-    color: var(--global-text-color-light);
-    transition: transform 0.2s ease;
-  }
-  .nb-item[open] .nb-chev {
-    transform: rotate(180deg);
-  }
-  .nb-body {
-    padding: 0 0 1.25rem 2.75rem;
+  .nb-card {
+    grid-area: 1 / 1;
+    z-index: 1;
+    align-self: start;
+    justify-self: start;
+    box-sizing: border-box;
+    width: min(21rem, calc(100% - 1.5rem));
+    max-height: min(24rem, 60vh);
+    margin: 0.75rem;
+    padding: 1rem 1.1rem 1.1rem;
+    overflow: auto;
+    border: 1px solid var(--global-divider-color);
+    border-radius: 12px;
+    background: var(--global-bg-color);
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.1);
     font-size: 0.95rem;
     line-height: 1.6;
     color: var(--global-text-color);
   }
-  .nb-body p {
-    margin: 0 0 0.65rem;
+  .nb-card[hidden] {
+    display: none;
+  }
+  .nb-card:focus {
+    outline: none;
+  }
+  .nb-card p {
+    margin: 0 0 0.6rem;
+  }
+  .nb-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.35rem;
+  }
+  .nb-card-list {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--nb-accent);
+  }
+  .nb-card-list .nb-swatch {
+    width: 0.6rem;
+    height: 0.6rem;
+  }
+  .nb-card[data-cat="coffee"] .nb-swatch {
+    border-radius: 2px;
+  }
+  .nb-card-close {
+    flex: 0 0 auto;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: -0.25rem -0.35rem 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    font-size: 0.95rem;
+    line-height: 1;
+    color: var(--global-text-color-light);
+    cursor: pointer;
+  }
+  .nb-card-close:hover {
+    color: var(--nb-accent);
+  }
+  .nb-card-name {
+    margin: 0 0 0.2rem;
+    font-family: "Roboto Slab", Georgia, serif;
+    font-weight: 400;
+    font-size: 1.25rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    color: var(--global-text-color);
+  }
+  .nb-card .nb-tags {
+    font-size: 0.85rem;
+    color: var(--global-text-color-light);
+  }
+  .nb-card .nb-card-dist {
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
   }
   .nb-note {
     padding-left: 0.8rem;
@@ -497,6 +539,7 @@ _styles: >
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
+    margin-top: 0.15rem;
     font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.12em;
@@ -509,23 +552,16 @@ _styles: >
     color: var(--nb-accent);
     text-decoration: none;
   }
-  .nb-more {
-    margin-top: 1.25rem;
-    padding: 0.5rem 0;
-    border: 0;
-    background: none;
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--global-text-color);
-    cursor: pointer;
-    transition: color 0.2s ease;
+  .nb-foot {
+    grid-row: 2;
+    margin-top: 0.8rem;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--global-text-color-light);
   }
-  .nb-more:hover {
-    color: var(--nb-accent);
+  .nb-hint {
+    margin: 0;
   }
-  .nb-empty,
   .nb-nojs {
     margin: 0;
     padding: 0.5rem 0 1rem;
@@ -544,16 +580,18 @@ _styles: >
       flex-direction: column;
       align-items: flex-start;
     }
-    .nb-layout {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 1.5rem;
-    }
     .nb-map {
-      position: relative;
-      top: auto;
+      aspect-ratio: 1 / 1.15;
     }
-    .nb-body {
-      padding-left: 0;
+    .nb-card {
+      grid-area: 2 / 1;
+      width: auto;
+      max-height: none;
+      margin: 0.75rem 0 0;
+      box-shadow: none;
+    }
+    .nb-foot {
+      grid-row: 3;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -564,10 +602,8 @@ _styles: >
     .nb-back,
     .nb-key,
     .nb-locate,
-    .nb-name,
-    .nb-chev,
-    .nb-link,
-    .nb-more {
+    .nb-tier,
+    .nb-link {
       transition: none;
     }
   }
@@ -576,7 +612,7 @@ _styles: >
 <header class="nb-head">
   <a class="nb-back" href="{{ '/projects/food/' | relative_url }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Food</span></a>
   <h1 class="nb-h1">Nearby</h1>
-  <p class="nb-intro">The closest places from my two lists on one map, wherever you happen to be standing. Round pins are food, square ones are coffee.</p>
+  <p class="nb-intro">Every place from my two lists on one map, centred on wherever you happen to be standing. Round dots are food, square ones are coffee. Zoom out to take in more of them.</p>
 </header>
 
 <div class="nb" id="nearby">
@@ -584,7 +620,8 @@ _styles: >
     <style>
       .nb-keys,
       .nb-meta,
-      .nb-layout {
+      .nb-bar,
+      .nb-stage {
         display: none;
       }
     </style>
@@ -611,17 +648,23 @@ _styles: >
     </button>
   </div>
 
-  <div class="nb-layout" id="nb-panel">
-    <div class="nb-map">
-      <svg id="nb-svg" viewBox="-180 -180 360 360" role="group" aria-label="Sketch map of the places listed here, north at the top"></svg>
-      <div class="nb-zoom">
-        <button type="button" id="nb-zoom-in" aria-label="Zoom in">+</button>
+  <div class="nb-bar">
+    <div class="nb-tiers" id="nb-tiers" role="group" aria-label="Zoom to a travel range" hidden></div>
+    <p class="nb-tally" id="nb-tally" role="status"></p>
+  </div>
+
+  <div class="nb-stage" id="nb-panel">
+    <div class="nb-map" id="nb-map">
+      <svg id="nb-svg" viewBox="-180 -180 360 360" role="group" aria-label="Sketch map of the places, north at the top. Arrow keys move between them, nearest first."></svg>
+      <div class="nb-zoom" role="group" aria-label="Zoom">
         <button type="button" id="nb-zoom-out" aria-label="Zoom out">&minus;</button>
+        <input type="range" id="nb-zoom-range" min="0" max="100" step="1" value="50" aria-label="Zoom level">
+        <button type="button" id="nb-zoom-in" aria-label="Zoom in">+</button>
       </div>
     </div>
-    <div class="nb-side">
-      <div class="nb-list" id="nb-list"></div>
-      <button type="button" class="nb-more" id="nb-more" hidden>Show more</button>
+    <aside class="nb-card" id="nb-card" tabindex="-1" aria-label="Selected place" hidden></aside>
+    <div class="nb-foot">
+      <p class="nb-hint">Zoom with the slider, a pinch, or Ctrl/&#8984; + scroll. Pick a dot to see the place.</p>
     </div>
   </div>
 </div>

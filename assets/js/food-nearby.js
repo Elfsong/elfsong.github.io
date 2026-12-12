@@ -1,19 +1,21 @@
 /*
- * Nearby: ranks the saved food and coffee places by distance from the visitor
- * and draws them on a schematic map (rings and pins, no map tiles).
+ * Nearby: draws the saved food and coffee places on a schematic map (rings and dots, no map tiles)
+ * centred on the visitor, who zooms in and out to see fewer or more of them.
  * The visitor's position is only used here in the page; it is never sent anywhere.
  */
 (function () {
   "use strict";
 
   var SVG_NS = "http://www.w3.org/2000/svg";
-  var MAP_R = 150; // outer ring radius, in SVG units
-  var RIM_R = 164; // where places beyond the outer ring are parked
-  var EDGE_R = 168; // no pin centre goes further out than this
-  var PIN_R = 11;
-  var RADII_KM = [0.3, 0.6, 1.5, 3, 6, 15, 30, 60, 150]; // each one splits into three round rings
-  var FIT_COUNT = 5; // the map opens wide enough to hold this many places
-  var PAGE_SIZE = 8;
+  var MAP_R = 150; // the zoom level is the distance, in km, that this many SVG units stand for
+  var HALF = 180; // half the shorter side of the drawing, in SVG units
+  var PIN_R = 6;
+  var PIN_GAP = 13; // dots are nudged apart until their centres are at least this far from each other
+  var ZOOM_MIN_KM = 0.2;
+  var ZOOM_MAX_KM = 120; // a little past FAR_KM, so the nearest place can always be brought onto the map
+  var ZOOM_STEP = 1.5; // one press of + or -
+  var FIT_COUNT = 5; // with a location, the map opens wide enough to hold this many places
+  var BROWSE_KM = 3; // without one, it opens on the thickest cluster at this zoom
   var FAR_KM = 100; // farther than this from every place, the visitor's position is not a useful centre
   var CLUSTER_KM = 3;
   var DEFAULT_CENTER = { lat: 1.3521, lng: 103.8198 };
@@ -60,14 +62,31 @@
     return km < 1 ? Math.round(km * 1000) + " m" : Math.round(km * 10) / 10 + " km";
   }
 
-  // Index of the smallest radius that holds the FIT_COUNT nearest places.
-  function fitRadiusIndex(sortedKm) {
-    if (!sortedKm.length) return 2;
-    var d = sortedKm[Math.min(sortedKm.length, FIT_COUNT) - 1];
-    for (var i = 0; i < RADII_KM.length; i++) {
-      if (RADII_KM[i] >= d) return i;
-    }
-    return RADII_KM.length - 1;
+  // The smallest of 1, 2, 5 times a power of ten that is not below km: spacing for the plain scale rings.
+  function niceStep(km) {
+    var pow = Math.pow(10, Math.floor(Math.log(km) / Math.LN10));
+    var f = km / pow;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pow;
+  }
+
+  function clampZoom(km) {
+    return Math.min(ZOOM_MAX_KM, Math.max(ZOOM_MIN_KM, km));
+  }
+
+  // The slider runs 0 (furthest out) to 100 (closest in), evenly in ratio rather than in km.
+  function zoomToSlider(km) {
+    return Math.round((1 - Math.log(clampZoom(km) / ZOOM_MIN_KM) / Math.log(ZOOM_MAX_KM / ZOOM_MIN_KM)) * 100);
+  }
+
+  function sliderToZoom(value) {
+    return clampZoom(ZOOM_MIN_KM * Math.pow(ZOOM_MAX_KM / ZOOM_MIN_KM, 1 - value / 100));
+  }
+
+  // The zoom that holds the FIT_COUNT nearest places with a little room to spare, never closer than floorKm.
+  function fitViewKm(sortedKm, floorKm) {
+    if (!sortedKm.length) return clampZoom(floorKm);
+    var d = sortedKm[Math.min(sortedKm.length, FIT_COUNT) - 1] * 1.15;
+    return clampZoom(Math.max(floorKm, d));
   }
 
   // Centre of the tightest cluster of places: where the map opens when it cannot use the visitor's position.
@@ -95,8 +114,9 @@
   }
 
   // Nudges overlapping pins apart so every number stays readable. Nodes marked fixed do not move.
-  function relax(nodes, minDist) {
-    for (var pass = 0; pass < 12; pass++) {
+  function relax(nodes, minDist, passes) {
+    var limit = passes || 12;
+    for (var pass = 0; pass < limit; pass++) {
       var moved = false;
       for (var i = 0; i < nodes.length; i++) {
         for (var j = i + 1; j < nodes.length; j++) {
@@ -176,14 +196,15 @@
   }
 
   // How you would get there: on foot within ten minutes, by bus or MRT, by taxi, or further than that.
+  // Each of the first three is a ring on the map.
   var WALK_MIN = 10;
+  var WALK_KM = ((WALK_MIN + 0.5) * 80) / 1300; // the straight-line distance walkMinutes still rounds to WALK_MIN
   var TRANSIT_KM = 3;
   var TAXI_KM = 10;
   var BANDS = [
-    { id: "walk", label: "Within a " + WALK_MIN + "-minute walk", icon: "fa-person-walking" },
-    { id: "transit", label: "A bus or MRT ride away", icon: "fa-train-subway" },
-    { id: "taxi", label: "Worth a taxi", icon: "fa-taxi" },
-    { id: "far", label: "Further away", icon: "fa-route" },
+    { id: "walk", km: WALK_KM, ring: "Walk \u00b7 " + WALK_MIN + " min" },
+    { id: "transit", km: TRANSIT_KM, ring: "Bus / MRT \u00b7 " + TRANSIT_KM + " km" },
+    { id: "taxi", km: TAXI_KM, ring: "Taxi \u00b7 " + TAXI_KM + " km" },
   ];
 
   function bandIndex(km) {
@@ -193,8 +214,21 @@
     return 3;
   }
 
-  function pad2(n) {
-    return n < 10 ? "0" + n : String(n);
+  // Each band has a zoom of its own, at which its ring just about fills the map.
+  var TIER_FIT = 1.15;
+  var RING_HOLD = 60; // a ring drawn smaller than this is too small to hold its dots, so they may spill over it
+
+  function tierZoom(index) {
+    return BANDS[index].km * TIER_FIT;
+  }
+
+  // Where on a ring of radius r its label goes: the bottom, else the right, else the lower left, else nowhere.
+  function ringSpot(r, half) {
+    var d = r * 0.7071;
+    if (r + 14 <= half.y) return { x: 0, y: r };
+    if (r + 48 <= half.x) return { x: r, y: 0 };
+    if (d + 14 <= half.y && d + 48 <= half.x) return { x: -d, y: d };
+    return null;
   }
 
   function shorten(text, max) {
@@ -221,14 +255,17 @@
     var everything = places.food.concat(places.coffee); // one list; each place remembers which of the two it came from
     var clusterCache = {};
 
+    var mapEl = doc.getElementById("nb-map");
     var svg = doc.getElementById("nb-svg");
-    var listEl = doc.getElementById("nb-list");
+    var cardEl = doc.getElementById("nb-card");
+    var tiersEl = doc.getElementById("nb-tiers");
+    var tallyEl = doc.getElementById("nb-tally");
     var statusEl = doc.getElementById("nb-status");
     var locateBtn = doc.getElementById("nb-locate");
     var locateLabel = locateBtn.querySelector("span");
-    var moreBtn = doc.getElementById("nb-more");
     var zoomInBtn = doc.getElementById("nb-zoom-in");
     var zoomOutBtn = doc.getElementById("nb-zoom-out");
+    var zoomRange = doc.getElementById("nb-zoom-range");
     var keys = Array.prototype.slice.call(rootEl.querySelectorAll(".nb-key"));
 
     var reduceMotion = !!(win.matchMedia && win.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -238,11 +275,10 @@
       user: null, // { lat, lng, acc } once the visitor shares a position
       error: null, // "denied" | "failed" | "unsupported"
       locating: false,
-      shown: PAGE_SIZE,
-      radiusIdx: 2,
-      activeId: null,
+      viewKm: BROWSE_KM, // zoom: the distance MAP_R stands for
+      activeId: null, // the place whose card is open
     };
-    var view = { located: false, farKm: null, ranked: [], pins: {} };
+    var view = { located: false, farKm: null, all: [], pins: {}, order: [], hoverId: null, half: { x: HALF, y: HALF }, inView: 0 };
 
     function el(tag, cls, text) {
       var node = doc.createElement(tag);
@@ -276,7 +312,7 @@
       }).join("+");
     }
 
-    /* Works out the centre of the map and ranks the places showing around it. */
+    /* Works out the centre of the map and how far each place showing is from it. */
     function compute() {
       var list = shownList();
       var key = filterKey();
@@ -308,26 +344,38 @@
         return a.km - b.km;
       });
       view.all = all;
-      view.ranked = all.slice(0, state.shown);
     }
 
     function fitZoom() {
-      state.radiusIdx = fitRadiusIndex(
+      if (!view.located) {
+        state.viewKm = BROWSE_KM;
+        return;
+      }
+      // Wide enough for the nearest few places, then out to the next of the three travel rings.
+      var fit = fitViewKm(
         view.all.map(function (item) {
           return item.km;
-        })
+        }),
+        tierZoom(0)
       );
+      for (var i = 0; i < BANDS.length; i++) {
+        if (fit <= tierZoom(i) + 1e-9) {
+          fit = tierZoom(i);
+          break;
+        }
+      }
+      state.viewKm = fit;
     }
 
     /* ---------- status line ---------- */
 
     function renderStatus() {
-      var fallback = "this starts where the pins are thickest";
+      var fallback = "this starts where the dots are thickest";
       var text;
       if (state.locating) {
         text = "Finding you…";
       } else if (state.user && view.located) {
-        text = "Sorted by distance from you";
+        text = "Centred on you";
         if (state.user.acc) text += ", give or take " + formatDistance(state.user.acc / 1000);
         text += ".";
       } else if (state.user) {
@@ -339,7 +387,7 @@
       } else if (state.error === "unsupported") {
         text = "This browser can't share a location, so " + fallback + ".";
       } else {
-        text = "Share your location to sort these by distance from you. It stays in your browser. Until then, " + fallback + ".";
+        text = "Share your location to centre the map on you. It stays in your browser. Until then, " + fallback + ".";
       }
       statusEl.textContent = text;
 
@@ -351,20 +399,60 @@
 
     /* ---------- map ---------- */
 
+    // Half the width and height of the drawing in SVG units. The shorter side is always HALF;
+    // a wider or taller box simply shows more of the map on that side.
+    function viewHalf() {
+      var w = mapEl.clientWidth;
+      var h = mapEl.clientHeight;
+      if (!w || !h) return { x: HALF, y: HALF };
+      return w >= h ? { x: (HALF * w) / h, y: HALF } : { x: HALF, y: (HALF * h) / w };
+    }
+
     function renderMap() {
+      var focusedId = null;
+      var focused = doc.activeElement;
+      if (focused && focused !== svg && svg.contains(focused) && focused.getAttribute) focusedId = focused.getAttribute("data-id");
+
       clear(svg);
       view.pins = {};
-      var radiusKm = RADII_KM[state.radiusIdx];
+      view.order = [];
+      view.hoverId = null;
+      var half = viewHalf();
+      view.half = half;
+      var scale = MAP_R / state.viewKm; // SVG units per km
+      var reach = Math.sqrt(half.x * half.x + half.y * half.y);
+      var labels = [];
 
-      svg.appendChild(svgEl("line", { class: "nb-axis", x1: -MAP_R, y1: 0, x2: MAP_R, y2: 0 }));
-      svg.appendChild(svgEl("line", { class: "nb-axis", x1: 0, y1: -MAP_R, x2: 0, y2: MAP_R }));
-      for (var k = 1; k <= 3; k++) {
-        var r = (MAP_R * k) / 3;
-        svg.appendChild(svgEl("circle", { class: "nb-ring" + (k === 3 ? " nb-ring-outer" : ""), r: r }));
-        svg.appendChild(svgEl("text", { class: "nb-ring-label", x: 0, y: r + 3.5 }, formatRing((radiusKm * k) / 3)));
+      // The three travel rings, widest first so each one sits on top of the last.
+      if (view.located) {
+        for (var b = BANDS.length - 1; b >= 0; b--) {
+          var zr = BANDS[b].km * scale;
+          if (zr < 3) continue;
+          svg.appendChild(svgEl("circle", { class: "nb-zone", "data-band": BANDS[b].id, r: zr.toFixed(1) }));
+          var zs = zr >= 28 ? ringSpot(zr, half) : null;
+          if (zs) labels.push(svgEl("text", { class: "nb-zone-label", "data-band": BANDS[b].id, x: zs.x.toFixed(1), y: (zs.y + 3.5).toFixed(1) }, BANDS[b].ring));
+        }
       }
 
-      var north = svgEl("g", { class: "nb-north", transform: "translate(160 -158)", "aria-hidden": "true" });
+      svg.appendChild(svgEl("line", { class: "nb-axis", x1: -half.x, y1: 0, x2: half.x, y2: 0 }));
+      svg.appendChild(svgEl("line", { class: "nb-axis", x1: 0, y1: -half.y, x2: 0, y2: half.y }));
+
+      // Plain dotted rings give the scale wherever the travel rings do not already.
+      var step = niceStep(state.viewKm / 3);
+      for (var k = 1; k <= 8; k++) {
+        var ringKm = step * k;
+        var rr = ringKm * scale;
+        if (rr > reach) break;
+        if (view.located && ringKm > WALK_KM * 0.6 && ringKm < TAXI_KM * 1.6) continue;
+        svg.appendChild(svgEl("circle", { class: "nb-ring", r: rr.toFixed(1) }));
+        var rs = ringSpot(rr, half);
+        if (rs) labels.push(svgEl("text", { class: "nb-ring-label", x: rs.x.toFixed(1), y: (rs.y + 3.5).toFixed(1) }, formatRing(ringKm)));
+      }
+      labels.forEach(function (label) {
+        svg.appendChild(label);
+      });
+
+      var north = svgEl("g", { class: "nb-north", transform: "translate(" + (half.x - 22).toFixed(1) + " " + (-half.y + 24).toFixed(1) + ")", "aria-hidden": "true" });
       north.appendChild(svgEl("path", { d: "M0 -11 L5 2 L0 -1 L-5 2 Z" }));
       north.appendChild(svgEl("text", { x: 0, y: 14 }, "N"));
       svg.appendChild(north);
@@ -373,71 +461,48 @@
       if (view.located) {
         centre.appendChild(svgEl("circle", { class: "nb-pulse", r: 14 }));
         centre.appendChild(svgEl("circle", { class: "nb-you", r: 5 }));
-        centre.appendChild(svgEl("text", { class: "nb-you-label", x: 0, y: 19 }, "You"));
+        centre.appendChild(svgEl("text", { class: "nb-you-label", x: 0, y: -10 }, "You"));
       } else {
         centre.appendChild(svgEl("path", { class: "nb-cross", d: "M-6 0 H6 M0 -6 V6" }));
       }
       svg.appendChild(centre);
 
-      var nodes = [{ x: 0, y: 0, fixed: true }];
-      view.ranked.forEach(function (item) {
-        var x = (item.off.x / radiusKm) * MAP_R;
-        var y = (-item.off.y / radiusKm) * MAP_R;
-        var r = Math.sqrt(x * x + y * y);
-        var far = r > MAP_R;
-        if (far) {
-          x = (x / r) * RIM_R;
-          y = (y / r) * RIM_R;
-        }
-        nodes.push({ x: x, y: y, far: far, item: item });
+      // Every place close enough to the drawing to matter, nearest first.
+      var nodes = [];
+      if (view.located) nodes.push({ x: 0, y: 0, fixed: true });
+      view.all.forEach(function (item) {
+        var x = item.off.x * scale;
+        var y = -item.off.y * scale;
+        if (Math.abs(x) > half.x + 30 || Math.abs(y) > half.y + 30) return;
+        nodes.push({ x: x, y: y, item: item });
       });
-      relax(nodes, PIN_R * 2 + 1);
-      // Nudging crowded pins apart must not push one off the edge of the drawing.
-      nodes.forEach(function (node) {
-        var reach = Math.sqrt(node.x * node.x + node.y * node.y);
-        if (reach > EDGE_R) {
-          node.x = (node.x / reach) * EDGE_R;
-          node.y = (node.y / reach) * EDGE_R;
-        }
-      });
-
-      nodes.slice(1).forEach(function (node, i) {
-        var item = node.item;
-        var id = item.place.id;
-        var cat = item.place.cat;
-        var label = i + 1 + ". " + item.place.name + ", " + CAT_NAMES[cat];
-        if (view.located) label += ", " + formatDistance(item.km) + " " + COMPASS_WORDS[compassIndex(item.off.x, item.off.y)];
-        if (node.far) label += ", beyond the edge of the map";
-
-        var pin = svgEl("g", {
-          class: "nb-pin" + (node.far ? " is-far" : ""),
-          transform: "translate(" + node.x.toFixed(1) + " " + node.y.toFixed(1) + ")",
-          tabindex: "0",
-          role: "button",
-          "aria-label": label,
-          "data-id": id,
-          "data-cat": cat,
-        });
-        var size = node.far ? 8.5 : PIN_R;
-        pin.appendChild(svgEl("circle", { class: "nb-pin-hit", r: 18 }));
-        // Shape as well as colour tells the two lists apart: food is round, coffee is square.
-        if (cat === "coffee") {
-          pin.appendChild(svgEl("rect", { class: "nb-pin-dot", x: -size + 0.5, y: -size + 0.5, width: size * 2 - 1, height: size * 2 - 1, rx: 3.5 }));
-        } else {
-          pin.appendChild(svgEl("circle", { class: "nb-pin-dot", r: size }));
-        }
-        pin.appendChild(svgEl("text", { class: "nb-pin-no", x: 0, y: 0 }, String(i + 1)));
-        pin.addEventListener("click", function () {
-          openItem(id, false);
-        });
-        pin.addEventListener("keydown", function (event) {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            openItem(id, true);
+      relax(nodes, PIN_GAP, 30);
+      if (view.located) {
+        // Nudging crowded dots apart must not carry one across a ring into the wrong band.
+        nodes.forEach(function (node) {
+          if (!node.item) return;
+          var band = bandIndex(node.item.km);
+          var inner = band > 0 ? BANDS[band - 1].km * scale + 1 : 0;
+          var outer = band < BANDS.length ? BANDS[band].km * scale - 1 : Infinity;
+          if (inner < RING_HOLD) inner = 0;
+          if (outer < RING_HOLD) outer = Infinity;
+          var r = Math.sqrt(node.x * node.x + node.y * node.y);
+          var want = Math.min(Math.max(r, inner), Math.max(inner, outer));
+          if (r > 0.01 && want !== r) {
+            node.x = (node.x / r) * want;
+            node.y = (node.y / r) * want;
           }
         });
-        svg.appendChild(pin);
-        view.pins[id] = { x: node.x, y: node.y, far: node.far, el: pin, name: item.place.name, cat: cat };
+      }
+      var shown = nodes.filter(function (node) {
+        return node.item && Math.abs(node.x) <= half.x - PIN_R - 2 && Math.abs(node.y) <= half.y - PIN_R - 2;
+      });
+      view.inView = shown.length;
+
+      // Drawn furthest first, so the nearest dots end up on top.
+      for (var n = shown.length - 1; n >= 0; n--) drawPin(shown[n]);
+      view.order = shown.map(function (node) {
+        return node.item.place.id;
       });
 
       var active = svgEl("g", { class: "nb-active", "aria-hidden": "true" });
@@ -445,12 +510,68 @@
       active.appendChild(svgEl("text", { class: "nb-active-label" }));
       svg.appendChild(active);
       paintActive();
+      setTabStop();
+      renderZoom();
+      renderTally();
 
-      zoomInBtn.disabled = state.radiusIdx === 0;
-      zoomOutBtn.disabled = state.radiusIdx === RADII_KM.length - 1;
+      if (focusedId && view.pins[focusedId] && view.pins[focusedId].el.focus) view.pins[focusedId].el.focus();
     }
 
-    /* Marks the open place on the map: a halo round its pin and its name beside it. */
+    function drawPin(node) {
+      var item = node.item;
+      var id = item.place.id;
+      var cat = item.place.cat;
+      var label = item.place.name + ", " + CAT_NAMES[cat];
+      if (view.located) label += ", " + formatDistance(item.km) + " " + COMPASS_WORDS[compassIndex(item.off.x, item.off.y)];
+
+      var pin = svgEl("g", {
+        class: "nb-pin",
+        transform: "translate(" + node.x.toFixed(1) + " " + node.y.toFixed(1) + ")",
+        tabindex: "-1",
+        role: "button",
+        "aria-label": label,
+        "data-id": id,
+        "data-cat": cat,
+      });
+      pin.appendChild(svgEl("circle", { class: "nb-pin-hit", r: 11 }));
+      // Shape as well as colour tells the two lists apart: food is round, coffee is square.
+      if (cat === "coffee") {
+        pin.appendChild(svgEl("rect", { class: "nb-pin-dot", x: -PIN_R + 0.5, y: -PIN_R + 0.5, width: PIN_R * 2 - 1, height: PIN_R * 2 - 1, rx: 2.5 }));
+      } else {
+        pin.appendChild(svgEl("circle", { class: "nb-pin-dot", r: PIN_R }));
+      }
+      pin.addEventListener("click", function () {
+        select(state.activeId === id ? null : id, false);
+      });
+      pin.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          select(id, true);
+        } else if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+          event.preventDefault();
+          stepPin(id, 1);
+        } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+          event.preventDefault();
+          stepPin(id, -1);
+        }
+      });
+      // The name shows beside a dot while the pointer or the keyboard is on it.
+      function name(on) {
+        return function () {
+          if (on) view.hoverId = id;
+          else if (view.hoverId === id) view.hoverId = null;
+          paintActive();
+        };
+      }
+      pin.addEventListener("mouseenter", name(true));
+      pin.addEventListener("mouseleave", name(false));
+      pin.addEventListener("focus", name(true));
+      pin.addEventListener("blur", name(false));
+      svg.appendChild(pin);
+      view.pins[id] = { x: node.x, y: node.y, el: pin, name: item.place.name, cat: cat };
+    }
+
+    /* Marks the open place with a halo, and names it or whichever dot is under the pointer. */
     function paintActive() {
       var layer = svg.querySelector(".nb-active");
       if (!layer) return;
@@ -459,166 +580,214 @@
           view.pins[id].el.classList.toggle("is-active", id === state.activeId);
         }
       }
-      var pin = state.activeId ? view.pins[state.activeId] : null;
-      if (!pin) {
-        layer.setAttribute("visibility", "hidden");
-        return;
-      }
-      layer.removeAttribute("visibility");
-      layer.setAttribute("data-cat", pin.cat);
       var halo = layer.querySelector(".nb-active-halo");
       var label = layer.querySelector(".nb-active-label");
-      halo.setAttribute("cx", pin.x.toFixed(1));
-      halo.setAttribute("cy", pin.y.toFixed(1));
-      halo.setAttribute("r", pin.far ? 13 : PIN_R + 5);
-      var above = pin.y - (PIN_R + 10) > -168;
-      label.setAttribute("x", pin.x.toFixed(1));
-      label.setAttribute("y", (above ? pin.y - (PIN_R + 10) : pin.y + PIN_R + 19).toFixed(1));
-      label.setAttribute("text-anchor", pin.x > 70 ? "end" : pin.x < -70 ? "start" : "middle");
-      label.textContent = shorten(pin.name, 26);
+      var open = state.activeId ? view.pins[state.activeId] : null;
+      if (open) {
+        halo.removeAttribute("visibility");
+        halo.setAttribute("cx", open.x.toFixed(1));
+        halo.setAttribute("cy", open.y.toFixed(1));
+        layer.setAttribute("data-cat", open.cat);
+      } else {
+        halo.setAttribute("visibility", "hidden");
+      }
+      var named = (view.hoverId && view.pins[view.hoverId]) || open;
+      if (!named) {
+        label.setAttribute("visibility", "hidden");
+        label.textContent = "";
+        return;
+      }
+      label.removeAttribute("visibility");
+      var above = named.y - (PIN_R + 16) > -view.half.y;
+      label.setAttribute("x", named.x.toFixed(1));
+      label.setAttribute("y", (above ? named.y - (PIN_R + 7) : named.y + PIN_R + 15).toFixed(1));
+      label.setAttribute("text-anchor", named.x > view.half.x - 70 ? "end" : named.x < -view.half.x + 70 ? "start" : "middle");
+      label.textContent = shorten(named.name, 26);
     }
 
-    /* ---------- list ---------- */
+    // One dot takes part in the Tab order (the open one, else the nearest); arrow keys reach the rest.
+    function setTabStop(id) {
+      var stop = id && view.pins[id] ? id : state.activeId && view.pins[state.activeId] ? state.activeId : view.order[0];
+      for (var key in view.pins) {
+        if (Object.prototype.hasOwnProperty.call(view.pins, key)) {
+          view.pins[key].el.setAttribute("tabindex", key === stop ? "0" : "-1");
+        }
+      }
+    }
 
-    function renderList() {
-      clear(listEl);
+    function stepPin(id, delta) {
+      var at = view.order.indexOf(id);
+      var next = view.order[Math.max(0, Math.min(view.order.length - 1, at + delta))];
+      if (!next || next === id) return;
+      setTabStop(next);
+      if (view.pins[next].el.focus) view.pins[next].el.focus();
+    }
+
+    function renderZoom() {
+      var slider = String(zoomToSlider(state.viewKm));
+      if (zoomRange.value !== slider) zoomRange.value = slider;
+      zoomRange.setAttribute("aria-valuetext", formatRing(state.viewKm) + " across half the map");
+      zoomInBtn.disabled = state.viewKm <= ZOOM_MIN_KM;
+      zoomOutBtn.disabled = state.viewKm >= ZOOM_MAX_KM;
+      var tiers = tiersEl.querySelectorAll(".nb-tier");
+      for (var i = 0; i < tiers.length; i++) {
+        tiers[i].setAttribute("aria-pressed", Math.abs(state.viewKm / tierZoom(i) - 1) < 0.02 ? "true" : "false");
+      }
+    }
+
+    function renderTally() {
       var total = view.all.length;
-
+      var seen = view.inView;
+      var text;
       if (!total) {
-        listEl.appendChild(el("p", "nb-empty", "Nothing saved here yet."));
+        text = "Nothing saved here yet.";
+      } else if (!seen && view.located) {
+        text = "Nothing this close. The nearest place is " + formatDistance(view.all[0].km) + " away; zoom out to see it.";
+      } else if (!seen) {
+        text = "No places in this view. Zoom out to find some.";
+      } else if (seen === total) {
+        text = (total === 1 ? "The only place" : "All " + total + " places") + (total === 1 ? " is" : " are") + " on the map.";
+      } else {
+        text = seen + " of " + total + " places on the map. " + (state.viewKm < ZOOM_MAX_KM ? "Zoom out for more." : "The rest are further afield.");
       }
+      tallyEl.textContent = text;
+    }
 
-      // Once we know where the visitor is, the list is split by how they would get to each place.
-      var bandCounts = [0, 0, 0, 0];
-      if (view.located) {
-        view.all.forEach(function (item) {
-          bandCounts[bandIndex(item.km)] += 1;
+    // Walk, bus or MRT, taxi: each button names a ring, shows its colour and zooms the map to it.
+    function renderTiers() {
+      clear(tiersEl);
+      tiersEl.hidden = !view.located;
+      if (!view.located) return;
+      BANDS.forEach(function (band, index) {
+        var button = el("button", "nb-tier");
+        button.type = "button";
+        button.setAttribute("data-band", band.id);
+        button.setAttribute("aria-pressed", "false");
+        var ring = el("span", "nb-tier-ring");
+        ring.setAttribute("aria-hidden", "true");
+        button.appendChild(ring);
+        button.appendChild(el("span", null, band.ring));
+        button.addEventListener("click", function () {
+          setZoom(tierZoom(index));
         });
-      }
-      var lastBand = -1;
-      function bandHeading(index) {
-        var band = BANDS[index];
-        var heading = el("h2", "nb-band");
-        heading.setAttribute("data-band", band.id);
-        var icon = el("i", "fa-solid " + band.icon);
-        icon.setAttribute("aria-hidden", "true");
-        heading.appendChild(icon);
-        heading.appendChild(el("span", "nb-band-name", band.label));
-        heading.appendChild(el("span", "nb-count", String(bandCounts[index])));
-        listEl.appendChild(heading);
-      }
-      if (view.located && total && !bandCounts[0]) {
-        bandHeading(0);
-        listEl.appendChild(el("p", "nb-band-none", "Nothing this close."));
-        lastBand = 0;
-      }
-
-      view.ranked.forEach(function (item, i) {
-        var p = item.place;
-        if (view.located) {
-          var band = bandIndex(item.km);
-          if (band !== lastBand) {
-            bandHeading(band);
-            lastBand = band;
-          }
-        }
-        var details = el("details", "nb-item");
-        details.setAttribute("name", "nb-places"); // one open at a time, where the browser supports it
-        details.setAttribute("data-id", p.id);
-        details.setAttribute("data-cat", p.cat);
-
-        var summary = el("summary", "nb-summary");
-        var rank = el("span", "nb-rank");
-        rank.appendChild(el("span", "nb-rank-no", String(i + 1)));
-        rank.appendChild(el("span", "nb-sr", " " + CAT_NAMES[p.cat]));
-        summary.appendChild(rank);
-        var title = el("span", "nb-title");
-        title.appendChild(el("span", "nb-name", p.name));
-        var tags = p.tags.length ? p.tags : p.type ? [p.type] : [];
-        if (tags.length) title.appendChild(el("span", "nb-tags", tags.join(" · ")));
-        summary.appendChild(title);
-        if (view.located) {
-          var dist = el("span", "nb-dist");
-          dist.appendChild(el("span", "nb-km", formatDistance(item.km)));
-          dist.appendChild(el("span", "nb-dir", COMPASS[compassIndex(item.off.x, item.off.y)]));
-          summary.appendChild(dist);
-        }
-        var chevron = el("i", "fa-solid fa-chevron-down nb-chev");
-        chevron.setAttribute("aria-hidden", "true");
-        summary.appendChild(chevron);
-        details.appendChild(summary);
-
-        var body = el("div", "nb-body");
-        if (p.desc) body.appendChild(el("p", "nb-desc", p.desc));
-        if (p.note) body.appendChild(el("p", "nb-note", p.note));
-        var facts = [];
-        if (p.tags.length && p.type) facts.push(p.type);
-        if (p.price) facts.push(p.price);
-        if (ratingText(p)) facts.push(ratingText(p));
-        if (facts.length) body.appendChild(el("p", "nb-facts", facts.join(" · ")));
-        var where = [];
-        if (view.located && item.km <= 2.5) where.push("About " + walkMinutes(item.km) + " min on foot");
-        if (p.address) where.push(p.address);
-        if (where.length) body.appendChild(el("p", "nb-facts", where.join(" · ")));
-        if (p.paused) body.appendChild(el("p", "nb-flag", "Temporarily closed when I last checked."));
-        if (p.approx) body.appendChild(el("p", "nb-flag", "The pin is approximate: it marks " + p.approx + "."));
-        var link = el("a", "nb-link");
-        link.href = mapsUrl(p);
-        link.target = "_blank";
-        link.rel = "noopener";
-        link.appendChild(el("span", null, "Open in Google Maps"));
-        var arrow = el("i", "fa-solid fa-arrow-up-right-from-square");
-        arrow.setAttribute("aria-hidden", "true");
-        link.appendChild(arrow);
-        body.appendChild(link);
-        details.appendChild(body);
-
-        if (p.id === state.activeId) details.open = true;
-        details.addEventListener("toggle", function () {
-          if (details.open) {
-            closeOthers(details);
-            setActive(p.id);
-          } else if (state.activeId === p.id) {
-            setActive(null);
-          }
-        });
-        listEl.appendChild(details);
+        tiersEl.appendChild(button);
       });
-
-      var left = total - view.ranked.length;
-      moreBtn.hidden = left <= 0;
-      if (left > 0) moreBtn.textContent = "Show " + Math.min(PAGE_SIZE, left) + " more";
     }
 
-    function closeOthers(keep) {
-      var open = listEl.querySelectorAll("details[open]");
-      for (var i = 0; i < open.length; i++) {
-        if (open[i] !== keep) open[i].open = false;
-      }
+    /* ---------- zoom ---------- */
+
+    function setZoom(km) {
+      var next = clampZoom(km);
+      if (next === state.viewKm) return;
+      var lost = doc.activeElement;
+      state.viewKm = next;
+      renderMap();
+      // A button that has just reached its limit is disabled, which would drop the keyboard focus.
+      if ((lost === zoomInBtn || lost === zoomOutBtn) && lost.disabled) zoomRange.focus();
     }
 
-    function setActive(id) {
-      state.activeId = id;
-      paintActive();
+    // Wheel and pinch fire many times a second; redraw once per frame at most.
+    var queuedKm = null;
+    var frame = 0;
+    var nextFrame =
+      win.requestAnimationFrame ||
+      function (fn) {
+        return win.setTimeout(fn, 16);
+      };
+    function queueZoom(km) {
+      queuedKm = clampZoom(km);
+      if (frame) return;
+      frame = nextFrame(function () {
+        frame = 0;
+        var target = queuedKm;
+        queuedKm = null;
+        if (target != null) setZoom(target);
+      });
     }
 
-    function findItem(id) {
-      var items = listEl.querySelectorAll("details");
-      for (var i = 0; i < items.length; i++) {
-        if (items[i].getAttribute("data-id") === id) return items[i];
+    /* ---------- the card for one place ---------- */
+
+    function findShown(id) {
+      for (var i = 0; i < view.all.length; i++) {
+        if (view.all[i].place.id === id) return view.all[i];
       }
       return null;
     }
 
-    function openItem(id, moveFocus) {
-      var details = findItem(id);
-      if (!details) return;
-      details.open = true;
-      closeOthers(details);
-      setActive(id);
-      var summary = details.querySelector("summary");
-      if (moveFocus && summary) summary.focus({ preventScroll: true });
-      if (details.scrollIntoView) details.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+    function renderCard() {
+      clear(cardEl);
+      var item = state.activeId ? findShown(state.activeId) : null;
+      if (!item) {
+        cardEl.hidden = true;
+        cardEl.removeAttribute("data-cat");
+        return;
+      }
+      var p = item.place;
+      cardEl.hidden = false;
+      cardEl.setAttribute("data-cat", p.cat);
+
+      var top = el("div", "nb-card-top");
+      var list = el("span", "nb-card-list");
+      var swatch = el("span", "nb-swatch");
+      swatch.setAttribute("aria-hidden", "true");
+      list.appendChild(swatch);
+      list.appendChild(el("span", null, CAT_NAMES[p.cat]));
+      top.appendChild(list);
+      var close = el("button", "nb-card-close");
+      close.type = "button";
+      close.setAttribute("aria-label", "Close");
+      var cross = el("i", "fa-solid fa-xmark");
+      cross.setAttribute("aria-hidden", "true");
+      close.appendChild(cross);
+      close.addEventListener("click", function () {
+        var pin = view.pins[p.id];
+        select(null, false);
+        if (pin && pin.el.focus) pin.el.focus();
+      });
+      top.appendChild(close);
+      cardEl.appendChild(top);
+
+      cardEl.appendChild(el("h2", "nb-card-name", p.name));
+      var tags = p.tags.length ? p.tags : p.type ? [p.type] : [];
+      if (tags.length) cardEl.appendChild(el("p", "nb-tags", tags.join(" · ")));
+      if (view.located) {
+        var band = bandIndex(item.km);
+        var how = band === 0 ? "about " + walkMinutes(item.km) + " min on foot" : band === 1 ? "a bus or MRT ride" : band === 2 ? "a taxi ride" : "";
+        var dist = formatDistance(item.km) + " " + COMPASS_WORDS[compassIndex(item.off.x, item.off.y)];
+        var line = el("p", "nb-card-dist", how ? dist + " · " + how : dist);
+        if (band < BANDS.length) line.setAttribute("data-band", BANDS[band].id);
+        cardEl.appendChild(line);
+      }
+      if (p.desc) cardEl.appendChild(el("p", "nb-desc", p.desc));
+      if (p.note) cardEl.appendChild(el("p", "nb-note", p.note));
+      var facts = [];
+      if (p.tags.length && p.type) facts.push(p.type);
+      if (p.price) facts.push(p.price);
+      if (ratingText(p)) facts.push(ratingText(p));
+      if (facts.length) cardEl.appendChild(el("p", "nb-facts", facts.join(" · ")));
+      if (p.address) cardEl.appendChild(el("p", "nb-facts", p.address));
+      if (p.paused) cardEl.appendChild(el("p", "nb-flag", "Temporarily closed when I last checked."));
+      if (p.approx) cardEl.appendChild(el("p", "nb-flag", "The dot is approximate: it marks " + p.approx + "."));
+      var link = el("a", "nb-link");
+      link.href = mapsUrl(p);
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.appendChild(el("span", null, "Open in Google Maps"));
+      var arrow = el("i", "fa-solid fa-arrow-up-right-from-square");
+      arrow.setAttribute("aria-hidden", "true");
+      link.appendChild(arrow);
+      cardEl.appendChild(link);
+    }
+
+    function select(id, moveFocus) {
+      state.activeId = id || null;
+      renderCard();
+      paintActive();
+      setTabStop();
+      if (!state.activeId) return;
+      if (moveFocus) cardEl.focus({ preventScroll: true });
+      // On a narrow screen the card sits under the map; bring it into view.
+      if (cardEl.scrollIntoView) cardEl.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
     }
 
     /* ---------- the two lists: a colour key that also switches each one on and off ---------- */
@@ -640,7 +809,7 @@
       try {
         win.history.replaceState(null, "", only ? "#" + only : win.location.pathname + win.location.search);
       } catch (e) {
-        /* the list still switches; only the shareable link is lost */
+        /* the map still switches; only the shareable link is lost */
       }
     }
 
@@ -653,9 +822,9 @@
         state.on[other] = true;
       }
       state.on[cat] = !state.on[cat];
-      state.shown = PAGE_SIZE;
-      state.activeId = null;
-      refresh(true);
+      if (state.activeId && !state.on[state.activeId.split("-")[0]]) state.activeId = null;
+      // The zoom stays where the visitor left it, unless the centre itself moves with the lists showing.
+      refresh(!view.located);
       if (fromUser) writeHash();
     }
 
@@ -664,8 +833,9 @@
       if (refit) fitZoom();
       renderKeys();
       renderStatus();
+      renderTiers();
       renderMap();
-      renderList();
+      renderCard();
     }
 
     /* ---------- location ---------- */
@@ -705,30 +875,84 @@
     locateBtn.addEventListener("click", locate);
 
     zoomInBtn.addEventListener("click", function () {
-      if (state.radiusIdx > 0) {
-        state.radiusIdx -= 1;
-        renderMap();
-        if (zoomInBtn.disabled) zoomOutBtn.focus();
-      }
+      setZoom(state.viewKm / ZOOM_STEP);
     });
     zoomOutBtn.addEventListener("click", function () {
-      if (state.radiusIdx < RADII_KM.length - 1) {
-        state.radiusIdx += 1;
-        renderMap();
-        if (zoomOutBtn.disabled) zoomInBtn.focus();
-      }
+      setZoom(state.viewKm * ZOOM_STEP);
+    });
+    zoomRange.addEventListener("input", function () {
+      setZoom(sliderToZoom(Number(zoomRange.value)));
     });
 
-    moreBtn.addEventListener("click", function () {
-      var before = view.ranked.length;
-      state.shown += PAGE_SIZE;
-      compute();
-      renderMap();
-      renderList();
-      var added = listEl.querySelectorAll("details")[before];
-      var summary = added ? added.querySelector("summary") : null;
-      if (summary) summary.focus();
+    // Ctrl or Cmd with the wheel, which is also what a trackpad pinch sends. A plain wheel still scrolls the page.
+    mapEl.addEventListener(
+      "wheel",
+      function (event) {
+        if (!event.ctrlKey && !event.metaKey) return;
+        event.preventDefault();
+        var delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+        delta = Math.max(-60, Math.min(60, delta));
+        queueZoom((queuedKm != null ? queuedKm : state.viewKm) * Math.exp(delta * 0.01));
+      },
+      { passive: false }
+    );
+
+    // Two fingers on a touch screen. One finger is left alone, so the page still scrolls past the map.
+    var pinch = null;
+    function spread(touches) {
+      var dx = touches[0].clientX - touches[1].clientX;
+      var dy = touches[0].clientY - touches[1].clientY;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+    mapEl.addEventListener(
+      "touchstart",
+      function (event) {
+        pinch = event.touches && event.touches.length === 2 ? { gap: spread(event.touches), km: state.viewKm } : null;
+      },
+      { passive: true }
+    );
+    mapEl.addEventListener(
+      "touchmove",
+      function (event) {
+        if (!pinch || !event.touches || event.touches.length !== 2) return;
+        event.preventDefault();
+        var gap = spread(event.touches);
+        if (gap > 0 && pinch.gap > 0) queueZoom((pinch.km * pinch.gap) / gap);
+      },
+      { passive: false }
+    );
+    function endPinch(event) {
+      if (!event.touches || event.touches.length < 2) pinch = null;
+    }
+    mapEl.addEventListener("touchend", endPinch);
+    mapEl.addEventListener("touchcancel", endPinch);
+
+    mapEl.addEventListener("keydown", function (event) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === "+" || event.key === "=") setZoom(state.viewKm / ZOOM_STEP);
+      else if (event.key === "-" || event.key === "_") setZoom(state.viewKm * ZOOM_STEP);
     });
+
+    // A click on the map itself, not on a dot, puts the card away.
+    svg.addEventListener("click", function (event) {
+      var target = event.target;
+      if (target && target.closest && target.closest(".nb-pin")) return;
+      if (state.activeId) select(null, false);
+    });
+    rootEl.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape" || !state.activeId) return;
+      var pin = view.pins[state.activeId];
+      select(null, false);
+      if (pin && pin.el.focus) pin.el.focus();
+    });
+
+    // The drawing follows the shape of its box: wide on a desktop, tall on a phone.
+    function onResize() {
+      var half = viewHalf();
+      if (Math.abs(half.x - view.half.x) > 0.5 || Math.abs(half.y - view.half.y) > 0.5) renderMap();
+    }
+    if (win.ResizeObserver) new win.ResizeObserver(onResize).observe(mapEl);
+    else win.addEventListener("resize", onResize);
 
     // #coffee or #food opens the page on that list alone.
     var hash = (win.location.hash || "").replace("#", "");
@@ -759,7 +983,7 @@
       }
     }
 
-    return { state: state, view: view, locate: locate, toggleCat: toggleCat };
+    return { state: state, view: view, locate: locate, toggleCat: toggleCat, setZoom: setZoom, select: select };
   }
 
   var api = {
@@ -769,7 +993,12 @@
     compassIndex: compassIndex,
     formatDistance: formatDistance,
     formatRing: formatRing,
-    fitRadiusIndex: fitRadiusIndex,
+    niceStep: niceStep,
+    clampZoom: clampZoom,
+    zoomToSlider: zoomToSlider,
+    sliderToZoom: sliderToZoom,
+    fitViewKm: fitViewKm,
+    ringSpot: ringSpot,
     densestCenter: densestCenter,
     relax: relax,
     normalise: normalise,
@@ -777,6 +1006,8 @@
     ratingText: ratingText,
     walkMinutes: walkMinutes,
     bandIndex: bandIndex,
+    BANDS: BANDS,
+    tierZoom: tierZoom,
   };
 
   if (typeof module !== "undefined" && module.exports) {
