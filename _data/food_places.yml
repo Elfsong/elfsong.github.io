@@ -1546,6 +1546,14 @@ food:
     reviews: 3879
     note: "花园麦当劳"
     address: "Ridout Tea Garden, 580 Queensway, Singapore"
+  - name: "Shanghai Pu Dong Kitchen"
+    lat: 1.316490
+    lng: 103.835460
+    rating: 3.6
+    reviews: 159
+    address: "Balmoral Plaza, 271 Bukit Timah Road, Singapore"
+    approx: "Balmoral Plaza"
+    paused: true
   - name: "DING TE LE Shanghai Panfried Dumpling"
     lat: 1.342523
     lng: 103.775290
@@ -1883,6 +1891,14 @@ food:
     rating: 4.3
     reviews: 5845
     address: "West Coast Park, Queenstown, Singapore, 126778"
+  - name: "Sonnys Fried Chicken & Burgers"
+    lat: -37.806160
+    lng: 144.965710
+    type: "Chicken"
+    price: "A$20–40"
+    rating: 4.3
+    reviews: 457
+    address: "John Curtin Hotel, 29 Lygon Street, Carlton, Melbourne"
   - name: "Pancakes On The Rocks"
     lat: -33.857210
     lng: 151.208920
@@ -2020,6 +2036,14 @@ food:
     rating: 4.4
     reviews: 1012
     address: "391 Little Lonsdale Street, Melbourne"
+  - name: "Eat All"
+    lat: -37.804380
+    lng: 144.956490
+    type: "Korean BBQ"
+    price: "A$40–60"
+    rating: 4.1
+    reviews: 634
+    address: "156 Peel Street, North Melbourne"
   - name: "Southern Xross Kebabs"
     lat: -37.818557
     lng: 144.954146
@@ -2094,6 +2118,14 @@ food:
     reviews: 248
     address: "3, Gateway Drive, West Region, Singapore, 608532"
     approx: "Westgate"
+  - name: "Changi Village Hawker Centre"
+    lat: 1.389420
+    lng: 103.988150
+    type: "Hawker center"
+    price: "$1–10"
+    rating: 4.3
+    reviews: 14077
+    address: "2 Changi Village Road, Singapore"
   - name: "iSTEAKS @ Star Vista"
     lat: 1.306644
     lng: 103.787926
@@ -2193,6 +2225,14 @@ food:
     reviews: 458
     note: "汉堡"
     address: "50, Amoy Street, Outram, Singapore, 069876"
+  - name: "SUKIYAKI Yotaro"
+    lat: 1.278060
+    lng: 103.843540
+    type: "Restaurant"
+    price: "$100+"
+    rating: 4.8
+    reviews: 207
+    address: "106 Tanjong Pagar Road, Singapore"
   - name: "Meta Restaurant"
     lat: 1.293926
     lng: 103.841684
@@ -2234,6 +2274,15 @@ food:
     reviews: 1244
     address: "Commerce Street, Downtown Core, Singapore, 018936"
     approx: "Marina One"
+  - name: "wild honey pie bakery"
+    lat: 1.355180
+    lng: 103.887570
+    type: "Bakery"
+    price: "$1–40"
+    rating: 4.5
+    reviews: 99
+    address: "The Promenade @ Pelikat, 183 Jalan Pelikat, Singapore"
+    approx: "The Promenade @ Pelikat"
   - name: "Mustafa Centre"
     lat: 1.310124
     lng: 103.855316
@@ -2242,6 +2291,14 @@ food:
     reviews: 13912
     address: "Mustafa Centre, 145 Syed Alwi Road, Singapore"
     approx: "Mustafa Centre"
+  - name: "Gunjadaehan Gopchang(Myeongdong Branch)"
+    lat: 37.564590
+    lng: 126.984420
+    type: "Korean BBQ"
+    price: "₩20,000–30,000"
+    rating: 4.8
+    reviews: 2074
+    address: "18-1 Myeongdong 7-gil, Jung-gu, Seoul"
   - name: "Guo Jiang 锅匠"
     lat: 1.283812
     lng: 103.845044
@@ -2276,6 +2333,14 @@ food:
     rating: 4.5
     reviews: 1715
     address: "Conrad Singapore Orchard, 1 Cuscaden Road, Singapore"
+  - name: "农耕记湖南土菜 Nong Geng Ji @ Raffles Place"
+    lat: 1.284280
+    lng: 103.852380
+    type: "Hunan restaurant"
+    price: "$20–30"
+    rating: 4.3
+    reviews: 1426
+    address: "Collyer Quay Centre, 16 Collyer Quay, Singapore"
   - name: "Carnivore Brazilian Churrascaria"
     lat: 1.295029
     lng: 103.852608
@@ -2411,6 +2476,15 @@ food:
     rating: 4.9
     reviews: 1816
     address: "Vision Exchange, 2 Venture Drive, Singapore"
+  - name: "People People Brewing Co"
+    lat: 1.256460
+    lng: 103.820000
+    type: "Restaurant"
+    price: "$20–80"
+    rating: 4.4
+    reviews: 305
+    address: "WEAVE, Resorts World Sentosa, 26 Sentosa Gateway, Singapore"
+    approx: "Resorts World Sentosa"
   - name: "Culina at COMO Dempsey"
     lat: 1.305209
     lng: 103.810340
@@ -2419,6 +2493,13 @@ food:
     rating: 4.3
     reviews: 1265
     address: "COMO Dempsey (Block 15), 15 Dempsey Road, Singapore"
+  - name: "Suguru"
+    lat: 1.312400
+    lng: 103.900170
+    type: "Seafood"
+    rating: 4.9
+    reviews: 626
+    address: "192 Joo Chiat Road, Singapore"
   - name: "Sunrise Cafe"
     lat: -37.803862
     lng: 144.977217
@@ -2484,6 +2565,15 @@ food:
     rating: 4.5
     reviews: 1278
     address: "262, South Bridge Road, Outram, Singapore, 058811"
+  - name: "Jombali Village"
+    lat: 1.481500
+    lng: 103.773700
+    type: "Restaurant"
+    price: "RM 60–140"
+    rating: 4.6
+    reviews: 314
+    address: "39A Jalan Perang, Taman Pelangi, Johor Bahru"
+    approx: "the street it is on, Jalan Perang"
   - name: "Casa Vostra - Jem"
     lat: 1.333296
     lng: 103.743391
@@ -2493,6 +2583,21 @@ food:
     reviews: 1822
     address: "Jem, 50 Jurong Gateway Road, Singapore"
     approx: "Jem"
+  - name: "CLOVE"
+    lat: 1.293320
+    lng: 103.853400
+    type: "Restaurant"
+    rating: 4.3
+    reviews: 1502
+    address: "Level 2, Swissôtel The Stamford, 2 Stamford Road, Singapore"
+  - name: "ROYALE RESTAURANT"
+    lat: 1.299630
+    lng: 103.853100
+    type: "Restaurant"
+    price: "$30–70"
+    rating: 3.8
+    reviews: 328
+    address: "Level 3, Mercure Singapore Bugis, 122 Middle Road, Singapore"
   - name: "VUE"
     lat: 1.282968
     lng: 103.852869
@@ -2517,6 +2622,21 @@ food:
     rating: 4.9
     reviews: 1574
     address: "52, Tras Street, Outram, Singapore, 078991"
+  - name: "Omni Aquatic Supplies Pte Ltd"
+    lat: 1.331930
+    lng: 103.712940
+    type: "Food products supplier"
+    rating: 4.7
+    reviews: 544
+    address: "22 Chin Bee Road, Singapore"
+  - name: "Loulouca"
+    lat: 1.281400
+    lng: 103.845350
+    type: "Dessert"
+    price: "$20–60"
+    rating: 4.6
+    reviews: 108
+    address: "6 Ann Siang Hill, Singapore"
   - name: "Gwangjang Market"
     lat: 37.569783
     lng: 127.000655
@@ -2524,6 +2644,14 @@ food:
     rating: 4.2
     reviews: 44545
     address: "Changgyeonggung-ro 12-gil, Jongno 1·2·3·4(ilisamsa)-ga-dong, Seoul, 03195"
+  - name: "Jin Ok-Hwa Original Chicken Restaurant"
+    lat: 37.570360
+    lng: 127.005720
+    type: "Chicken"
+    price: "₩10,000–20,000"
+    rating: 4.0
+    reviews: 8578
+    address: "18 Jong-ro 40ga-gil, Jongno-gu, Seoul"
 
 coffee:
   - name: "Starbucks - Fusionopolis"
