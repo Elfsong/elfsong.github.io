@@ -13,7 +13,7 @@
   var PIN_GAP = 13; // dots are nudged apart until their centres are at least this far from each other
   var MERGE_FROM = 24; // with more places than this in view, dots that would overlap merge into one counted bubble
   var MERGE_MAX = 13; // the furthest apart, in SVG units, that two dots can be and still merge
-  var SHIFT_MAX = 18; // nudging never carries a dot further than this from where it really is
+  var SHIFT_MAX = 14; // a bubble pushed further than this from where its places are merges with the one it is pressed against
   var MAP_MIN_PX = 260; // a window too short to give the map this much height scrolls instead
   var PAGE_GAP = 12; // room left between the map and the footer
   var ZOOM_MIN_KM = 0.2;
@@ -132,7 +132,7 @@
           var dy = b.y - a.y;
           var d = Math.sqrt(dx * dx + dy * dy);
           var need = a.r && b.r ? a.r + b.r + 1 : minDist; // nodes that know their own size keep that much apart
-          if (d >= need) continue;
+          if (d >= need - 0.01) continue;
           if (d < 0.01) {
             var angle = (i * 7 + j * 3) * 0.9; // same spot: pick a repeatable direction
             dx = Math.cos(angle);
@@ -212,17 +212,22 @@
     return groups;
   }
 
-  // After the bubbles have been laid out, any two of one list and band that still sit on each other become one.
-  // Says whether it merged anything; if so every bubble is put back where its places really are, to be laid out again.
-  function foldCrowded(nodes) {
+  // After the bubbles have been packed, one that was pushed a long way from where its places are merges with a
+  // bubble of the same list and band that it is pressed against. Says whether it merged anything; if so every
+  // bubble is put back where its places really are, to be packed again.
+  function foldCrowded(nodes, maxShift) {
     var merged = false;
+    function shift(node) {
+      return Math.sqrt((node.x - node.homeX) * (node.x - node.homeX) + (node.y - node.homeY) * (node.y - node.homeY));
+    }
     for (var a = 0; a < nodes.length; a++) {
       for (var b = nodes.length - 1; b > a; b--) {
         var na = nodes[a];
         var nb = nodes[b];
         if (na.cat !== nb.cat || na.band !== nb.band) continue;
         var apart = Math.sqrt((na.x - nb.x) * (na.x - nb.x) + (na.y - nb.y) * (na.y - nb.y));
-        if (na.r + nb.r - apart <= 3) continue;
+        if (apart - na.r - nb.r > 2) continue; // not touching
+        if (shift(na) <= maxShift && shift(nb) <= maxShift) continue; // both close enough to home
         var ca = na.items.length;
         var cb = nb.items.length;
         na.homeX = (na.homeX * ca + nb.homeX * cb) / (ca + cb);
@@ -315,13 +320,33 @@
     return BANDS[index].km * TIER_FIT;
   }
 
-  // Where on a ring of radius r its label goes: the bottom, else the right, else the lower left, else nowhere.
-  function ringSpot(r, half) {
-    var d = r * 0.7071;
-    if (r + 14 <= half.y) return { x: 0, y: r };
-    if (r + 48 <= half.x) return { x: r, y: 0 };
-    if (d + 14 <= half.y && d + 48 <= half.x) return { x: -d, y: d };
-    return null;
+  // Where on a ring of radius r its label goes: the first of these places round the ring that is on the map,
+  // clear of the controls along the bottom and the north arrow, and not under a dot. Angles run clockwise
+  // from east, so 90 is the bottom of the ring. With every place taken it settles for the first one on the map.
+  var RING_SPOTS = [90, 270, 135, 45, 225, 315, 180, 0];
+
+  function ringSpot(r, half, width, blockers) {
+    var w = (width || 40) / 2 + 6;
+    var fallback = null;
+    for (var i = 0; i < RING_SPOTS.length; i++) {
+      var angle = (RING_SPOTS[i] * Math.PI) / 180;
+      var x = Math.round(r * Math.cos(angle) * 10) / 10 + 0; // + 0 turns a negative zero into zero
+      var y = Math.round(r * Math.sin(angle) * 10) / 10 + 0;
+      if (Math.abs(x) + w > half.x || y + 34 > half.y || y - 12 < -half.y) continue;
+      if (x + w > half.x - 40 && y < -half.y + 46) continue;
+      var spot = { x: x, y: y };
+      if (!fallback) fallback = spot;
+      var clear = true;
+      for (var k = 0; blockers && k < blockers.length; k++) {
+        var block = blockers[k];
+        if (Math.abs(block.x - x) < w + block.r - 4 && Math.abs(block.y - y) < 8 + block.r) {
+          clear = false;
+          break;
+        }
+      }
+      if (clear) return spot;
+    }
+    return fallback;
   }
 
   function shorten(text, max) {
@@ -354,6 +379,7 @@
     var tiersEl = doc.getElementById("nb-tiers");
     var topEl = doc.getElementById("nb-top");
     var tallyEl = doc.getElementById("nb-tally");
+    var noticeEl = doc.getElementById("nb-notice");
     var statusEl = doc.getElementById("nb-status");
     var locateBtn = doc.getElementById("nb-locate");
     var locateLabel = locateBtn.querySelector("span");
@@ -483,7 +509,18 @@
       } else {
         text = "Share your location to centre the map on you. It stays in your browser. Until then, " + fallback + ".";
       }
-      statusEl.textContent = text;
+      statusEl.textContent = text; // read out by screen readers; not shown
+
+      // Only what the visitor needs to act on is put on the map itself.
+      var note = "";
+      if (!state.locating) {
+        if (state.error === "denied") note = "Location access was declined. You can allow it in your browser's site settings.";
+        else if (state.error === "failed") note = "Couldn't get a fix on your location.";
+        else if (state.error === "unsupported") note = "This browser can't share a location.";
+        else if (state.user && !view.located) note = "Nothing within " + FAR_KM + " km of you; the closest is " + formatDistance(view.farKm) + " away. This is where the dots are thickest.";
+      }
+      noticeEl.textContent = note;
+      noticeEl.hidden = !note;
 
       locateBtn.disabled = state.locating;
       if (state.locating) locateBtn.setAttribute("aria-busy", "true");
@@ -516,51 +553,6 @@
       view.half = half;
       var scale = MAP_R / state.viewKm; // SVG units per km
       var reach = Math.sqrt(half.x * half.x + half.y * half.y);
-      var labels = [];
-
-      // The three travel rings, widest first so each one sits on top of the last.
-      if (view.located) {
-        for (var b = BANDS.length - 1; b >= 0; b--) {
-          var zr = BANDS[b].km * scale;
-          if (zr < 3) continue;
-          svg.appendChild(svgEl("circle", { class: "nb-zone", "data-band": BANDS[b].id, r: zr.toFixed(1) }));
-          var zs = zr >= 28 ? ringSpot(zr, half) : null;
-          if (zs) labels.push(svgEl("text", { class: "nb-zone-label", "data-band": BANDS[b].id, x: zs.x.toFixed(1), y: (zs.y + 3.5).toFixed(1) }, BANDS[b].ring));
-        }
-      }
-
-      svg.appendChild(svgEl("line", { class: "nb-axis", x1: -half.x, y1: 0, x2: half.x, y2: 0 }));
-      svg.appendChild(svgEl("line", { class: "nb-axis", x1: 0, y1: -half.y, x2: 0, y2: half.y }));
-
-      // Plain dotted rings give the scale wherever the travel rings do not already.
-      var step = niceStep(state.viewKm / 3);
-      for (var k = 1; k <= 8; k++) {
-        var ringKm = step * k;
-        var rr = ringKm * scale;
-        if (rr > reach) break;
-        if (view.located && ringKm > WALK_KM * 0.6 && ringKm < TAXI_KM * 1.6) continue;
-        svg.appendChild(svgEl("circle", { class: "nb-ring", r: rr.toFixed(1) }));
-        var rs = ringSpot(rr, half);
-        if (rs) labels.push(svgEl("text", { class: "nb-ring-label", x: rs.x.toFixed(1), y: (rs.y + 3.5).toFixed(1) }, formatRing(ringKm)));
-      }
-      labels.forEach(function (label) {
-        svg.appendChild(label);
-      });
-
-      var north = svgEl("g", { class: "nb-north", transform: "translate(" + (half.x - 22).toFixed(1) + " " + (-half.y + 24).toFixed(1) + ")", "aria-hidden": "true" });
-      north.appendChild(svgEl("path", { d: "M0 -11 L5 2 L0 -1 L-5 2 Z" }));
-      north.appendChild(svgEl("text", { x: 0, y: 14 }, "N"));
-      svg.appendChild(north);
-
-      var centre = svgEl("g", { class: "nb-centre" + (view.located ? " is-you" : ""), "aria-hidden": "true" });
-      if (view.located) {
-        centre.appendChild(svgEl("circle", { class: "nb-pulse", r: 14 }));
-        centre.appendChild(svgEl("circle", { class: "nb-you", r: 5 }));
-        centre.appendChild(svgEl("text", { class: "nb-you-label", x: 0, y: -10 }, "You"));
-      } else {
-        centre.appendChild(svgEl("path", { class: "nb-cross", d: "M-6 0 H6 M0 -6 V6" }));
-      }
-      svg.appendChild(centre);
 
       // Every place close enough to the drawing to matter, nearest first.
       var points = [];
@@ -579,9 +571,9 @@
       // A crowded map merges dots that would sit on top of each other; a sparse one keeps every dot.
       var mergeDist = Math.min(MERGE_MAX, Math.max(0, (points.length - MERGE_FROM) * 0.4));
       var nodes = gather(points, mergeDist);
-      for (var attempt = 0; attempt < 4; attempt++) {
+      for (var attempt = 0; attempt < 6; attempt++) {
         layOut(nodes, scale);
-        if (!mergeDist || attempt === 3 || !foldCrowded(nodes)) break;
+        if (!mergeDist || attempt === 5 || !foldCrowded(nodes, SHIFT_MAX)) break;
       }
       nodes.forEach(function (node) {
         node.items.sort(function (a, b) {
@@ -596,11 +588,68 @@
         view.inView += node.items.length;
       });
 
+      // Ring labels go where no dot will cover them, and keep clear of each other.
+      var blockers = shown.slice();
+      if (view.located) blockers.push(YOU);
+      var labels = [];
+      function label(cls, band, r, text, perChar) {
+        var width = text.length * perChar;
+        var spot = ringSpot(r, half, width, blockers);
+        if (!spot) return;
+        var attrs = { class: cls, x: spot.x.toFixed(1), y: (spot.y + 3.5).toFixed(1) };
+        if (band) attrs["data-band"] = band;
+        labels.push(svgEl("text", attrs, text));
+        blockers.push({ x: spot.x, y: spot.y, r: width / 2 });
+      }
+
+      // The three travel rings, widest first so each one sits on top of the last.
+      if (view.located) {
+        for (var b = BANDS.length - 1; b >= 0; b--) {
+          var zr = BANDS[b].km * scale;
+          if (zr < 3) continue;
+          svg.appendChild(svgEl("circle", { class: "nb-zone", "data-band": BANDS[b].id, r: zr.toFixed(1) }));
+          if (zr >= 28) label("nb-zone-label", BANDS[b].id, zr, BANDS[b].ring, 6.4);
+        }
+      }
+
+      svg.appendChild(svgEl("line", { class: "nb-axis", x1: -half.x, y1: 0, x2: half.x, y2: 0 }));
+      svg.appendChild(svgEl("line", { class: "nb-axis", x1: 0, y1: -half.y, x2: 0, y2: half.y }));
+
+      // Plain dotted rings give the scale wherever the travel rings do not already.
+      var step = niceStep(state.viewKm / 3);
+      for (var k = 1; k <= 8; k++) {
+        var ringKm = step * k;
+        var rr = ringKm * scale;
+        if (rr > reach) break;
+        if (view.located && ringKm > WALK_KM * 0.6 && ringKm < TAXI_KM * 1.6) continue;
+        svg.appendChild(svgEl("circle", { class: "nb-ring", r: rr.toFixed(1) }));
+        label("nb-ring-label", null, rr, formatRing(ringKm), 5.2);
+      }
+      labels.forEach(function (node) {
+        svg.appendChild(node);
+      });
+
+      var north = svgEl("g", { class: "nb-north", transform: "translate(" + (half.x - 22).toFixed(1) + " " + (-half.y + 24).toFixed(1) + ")", "aria-hidden": "true" });
+      north.appendChild(svgEl("path", { d: "M0 -11 L5 2 L0 -1 L-5 2 Z" }));
+      north.appendChild(svgEl("text", { x: 0, y: 14 }, "N"));
+      svg.appendChild(north);
+
       // Drawn furthest first, so the nearest dots end up on top.
       for (var n = shown.length - 1; n >= 0; n--) drawPin(shown[n]);
       view.order = shown.map(function (node) {
         return node.items[0].place.id;
       });
+
+      // The visitor's own mark goes over the dots; the packing keeps them off it.
+      var centre = svgEl("g", { class: "nb-centre" + (view.located ? " is-you" : ""), "aria-hidden": "true" });
+      if (view.located) {
+        centre.appendChild(svgEl("circle", { class: "nb-pulse", r: 14 }));
+        centre.appendChild(svgEl("circle", { class: "nb-you", r: 5 }));
+        centre.appendChild(svgEl("text", { class: "nb-you-label", x: 0, y: -10 }, "You"));
+      } else {
+        centre.appendChild(svgEl("path", { class: "nb-cross", d: "M-6 0 H6 M0 -6 V6" }));
+      }
+      svg.appendChild(centre);
 
       var active = svgEl("g", { class: "nb-active", "aria-hidden": "true" });
       active.appendChild(svgEl("circle", { class: "nb-active-halo", r: PIN_R + 5 }));
@@ -614,35 +663,60 @@
       if (focusedId && view.pins[focusedId] && view.pins[focusedId].el.focus) view.pins[focusedId].el.focus();
     }
 
-    // Sizes each dot or bubble, then nudges apart the ones that overlap.
+    // The room kept clear for the visitor's own dot and the word over it.
+    var YOU = { x: 0, y: -4, r: 12, fixed: true };
+
+    // Moves a dot back inside its own travel band, if a ring there is big enough to matter.
+    function bandSpot(node, scale) {
+      var inner = node.band > 0 ? BANDS[node.band - 1].km * scale + 1 : 0;
+      var outer = node.band < BANDS.length ? BANDS[node.band].km * scale - 1 : Infinity;
+      if (inner < RING_HOLD) inner = 0;
+      if (outer < RING_HOLD) outer = Infinity;
+      var r = Math.sqrt(node.x * node.x + node.y * node.y);
+      var want = Math.min(Math.max(r, inner), Math.max(inner, outer));
+      if (r <= 0.01 || want === r) return null;
+      return { x: (node.x / r) * want, y: (node.y / r) * want };
+    }
+
+    // Packs the dots and bubbles: each is drawn back towards where its places really are, and each pushes its
+    // neighbours off itself, so they end up pressed edge to edge round the crowded spots and none covers another.
     function layOut(nodes, scale) {
       nodes.forEach(function (node) {
         node.r = bubbleRadius(node.items.length);
         node.homeX = node.x;
         node.homeY = node.y;
       });
-      relax(view.located ? [{ x: 0, y: 0, r: 7, fixed: true }].concat(nodes) : nodes, PIN_GAP, 30);
+      var all = view.located ? [YOU].concat(nodes) : nodes;
+      for (var round = 0; round < 30; round++) {
+        nodes.forEach(function (node) {
+          node.x += (node.homeX - node.x) * 0.15; // the pull home
+          node.y += (node.homeY - node.y) * 0.15;
+        });
+        relax(all, PIN_GAP, 2); // the push apart
+        if (!view.located) continue;
+        nodes.forEach(function (node) {
+          var spot = bandSpot(node, scale);
+          if (spot) {
+            node.x = spot.x;
+            node.y = spot.y;
+          }
+        });
+      }
+      // The last word goes to the push: whatever else gives, nothing is left covering anything.
+      relax(all, PIN_GAP, 300);
+      if (!view.located) return;
+      // A dot that this carried over a ring goes back to its own side when there is room for it there.
       nodes.forEach(function (node) {
-        // Only a little: a dot stays near where the place is.
-        var dx = node.x - node.homeX;
-        var dy = node.y - node.homeY;
-        var shift = Math.sqrt(dx * dx + dy * dy);
-        if (shift > SHIFT_MAX) {
-          node.x = node.homeX + (dx / shift) * SHIFT_MAX;
-          node.y = node.homeY + (dy / shift) * SHIFT_MAX;
+        var spot = bandSpot(node, scale);
+        if (!spot) return;
+        for (var i = 0; i < all.length; i++) {
+          var other = all[i];
+          if (other === node) continue;
+          var gap = Math.sqrt((other.x - spot.x) * (other.x - spot.x) + (other.y - spot.y) * (other.y - spot.y)) - other.r - node.r;
+          if (gap < 1) return;
         }
-        if (!view.located) return;
-        // Nor may the nudge carry it across a ring into the wrong band.
-        var inner = node.band > 0 ? BANDS[node.band - 1].km * scale + 1 : 0;
-        var outer = node.band < BANDS.length ? BANDS[node.band].km * scale - 1 : Infinity;
-        if (inner < RING_HOLD) inner = 0;
-        if (outer < RING_HOLD) outer = Infinity;
-        var r = Math.sqrt(node.x * node.x + node.y * node.y);
-        var want = Math.min(Math.max(r, inner), Math.max(inner, outer));
-        if (r > 0.01 && want !== r) {
-          node.x = (node.x / r) * want;
-          node.y = (node.y / r) * want;
-        }
+        node.x = spot.x;
+        node.y = spot.y;
       });
     }
 

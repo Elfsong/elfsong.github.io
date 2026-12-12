@@ -64,10 +64,17 @@ _styles: >
     justify-content: space-between;
     gap: 0.4rem 1.25rem;
   }
-  .nb-heading {
-    display: flex;
-    align-items: baseline;
-    gap: 0.9rem;
+  .nb-row-start {
+    justify-content: flex-start;
+  }
+  .nb-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .nb-back {
     display: inline-flex;
@@ -85,14 +92,6 @@ _styles: >
   .nb-back:focus-visible {
     color: var(--global-theme-color);
     text-decoration: none;
-  }
-  .nb-h1 {
-    margin: 0;
-    font-family: "Roboto Slab", Georgia, serif;
-    font-weight: 400;
-    font-size: 1.7rem;
-    line-height: 1.15;
-    color: var(--global-text-color);
   }
   .nb-keys {
     display: flex;
@@ -163,15 +162,9 @@ _styles: >
     font-variant-numeric: tabular-nums;
     color: var(--global-text-color-light);
   }
-  .nb-status {
-    margin: 0;
-    min-height: 1.5em;
-    font-size: 0.82rem;
-    line-height: 1.5;
-    color: var(--global-text-color-light);
-  }
   .nb-locate {
     flex: 0 0 auto;
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -250,11 +243,19 @@ _styles: >
     min-height: 0;
     touch-action: none;
   }
-  .nb-tally {
+  .nb-notes {
     position: absolute;
     left: 0.6rem;
     bottom: 0.6rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
     max-width: calc(100% - 13.5rem);
+    pointer-events: none;
+  }
+  .nb-tally,
+  .nb-notice {
     margin: 0;
     padding: 0.2rem 0.5rem;
     border-radius: 6px;
@@ -263,7 +264,12 @@ _styles: >
     line-height: 1.45;
     font-variant-numeric: tabular-nums;
     color: var(--global-text-color-light);
-    pointer-events: none;
+  }
+  .nb-notice {
+    color: var(--global-text-color);
+  }
+  .nb-notice[hidden] {
+    display: none;
   }
   .nb-map svg {
     display: block;
@@ -324,6 +330,9 @@ _styles: >
     letter-spacing: 0.08em;
     text-anchor: middle;
     fill: var(--global-text-color-light);
+  }
+  .nb-centre {
+    pointer-events: none;
   }
   .nb-cross {
     fill: none;
@@ -617,9 +626,6 @@ _styles: >
     color: var(--global-text-color-light);
   }
   @media (max-width: 767.98px) {
-    .nb-h1 {
-      font-size: 1.4rem;
-    }
     .nb-key {
       font-size: 0.95rem;
     }
@@ -633,7 +639,7 @@ _styles: >
       width: calc(100% - 1rem);
       max-height: calc(100% - 4.4rem);
     }
-    .nb-tally {
+    .nb-notes {
       bottom: 3.3rem;
       max-width: calc(100% - 1.2rem);
     }
@@ -658,7 +664,6 @@ _styles: >
     <style>
       .nb-keys,
       .nb-locate,
-      .nb-status,
       .nb-map {
         display: none;
       }
@@ -671,16 +676,9 @@ _styles: >
   </noscript>
 
   <div class="nb-top" id="nb-top">
-    <div class="nb-row">
-      <div class="nb-heading">
-        <a class="nb-back" href="{{ '/projects/food/' | relative_url }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Food</span></a>
-        <h1 class="nb-h1">Nearby</h1>
-      </div>
-      <button type="button" class="nb-locate" id="nb-locate">
-        <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span>Use my location</span>
-      </button>
-    </div>
-    <div class="nb-row">
+    <h1 class="nb-sr">Nearby</h1>
+    <div class="nb-row nb-row-start">
+      <a class="nb-back" href="{{ '/projects/food/' | relative_url }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Food</span></a>
       <div class="nb-keys" role="group" aria-label="Lists shown">
         <button type="button" class="nb-key" data-cat="food" aria-pressed="true">
           <span class="nb-swatch" aria-hidden="true"></span><span class="nb-key-name">Good Food</span><span class="nb-count"></span>
@@ -689,15 +687,23 @@ _styles: >
           <span class="nb-swatch" aria-hidden="true"></span><span class="nb-key-name">Good Coffee</span><span class="nb-count"></span>
         </button>
       </div>
-      <div class="nb-tiers" id="nb-tiers" role="group" aria-label="Zoom to a travel range" hidden></div>
     </div>
-    <p class="nb-status" id="nb-status" role="status"></p>
+    <div class="nb-row">
+      <div class="nb-tiers" id="nb-tiers" role="group" aria-label="Zoom to a travel range" hidden></div>
+      <button type="button" class="nb-locate" id="nb-locate">
+        <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span>Use my location</span>
+      </button>
+    </div>
+    <p class="nb-sr" id="nb-status" role="status"></p>
   </div>
 
   <div class="nb-map" id="nb-map">
     <svg id="nb-svg" viewBox="-180 -180 360 360" role="group" aria-label="Sketch map of the places, north at the top. Arrow keys move between them, nearest first."></svg>
     <aside class="nb-card" id="nb-card" tabindex="-1" aria-label="Selected place" hidden></aside>
-    <p class="nb-tally" id="nb-tally" role="status"></p>
+    <div class="nb-notes">
+      <p class="nb-notice" id="nb-notice" hidden></p>
+      <p class="nb-tally" id="nb-tally" role="status"></p>
+    </div>
     <div class="nb-zoom" role="group" aria-label="Zoom">
       <button type="button" id="nb-zoom-out" aria-label="Zoom out">&minus;</button>
       <input type="range" id="nb-zoom-range" min="0" max="100" step="1" value="50" aria-label="Zoom level">
