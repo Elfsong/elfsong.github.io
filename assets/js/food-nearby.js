@@ -607,6 +607,7 @@
       if (state.locating) locateBtn.setAttribute("aria-busy", "true");
       else locateBtn.removeAttribute("aria-busy");
       locateLabel.textContent = state.locating ? "Finding you…" : state.user ? "Update location" : "Use my location";
+      locateBtn.title = locateLabel.textContent; // a narrow page shows the icon alone
     }
 
     /* ---------- map ---------- */
@@ -1137,7 +1138,11 @@
         var ring = el("span", "nb-tier-ring");
         ring.setAttribute("aria-hidden", "true");
         button.appendChild(ring);
-        button.appendChild(el("span", null, band.ring));
+        // The name, then how far: a narrow page shows the name alone.
+        var cut = band.ring.indexOf(" \u00b7 ");
+        button.appendChild(el("span", "nb-tier-name", band.ring.slice(0, cut)));
+        button.appendChild(el("span", "nb-tier-more", band.ring.slice(cut)));
+        button.setAttribute("aria-label", band.ring);
         button.addEventListener("click", function () {
           setZoom(tierZoom(index), GLIDE.step);
         });
