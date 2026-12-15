@@ -22,9 +22,9 @@
   var EARTH_KM = 20016; // half way round the world: nothing is further off than this
   var ZOOM_STEP = 1.5; // one press of + or -
   var REACH = 1.7; // places this far past the edge are packed too, so zooming out has something to bring into view
-  var SETTLE_MS = 120; // the zoom has to rest this long before the bubbles pack themselves again
+  var SETTLE_MS = 120; // wait for a pause in zoom input before packing the bubbles
   var EASE_MS = 460; // how long they then take to ease into their new places
-  var HOLD_IN = 1.9; // zoomed in or out by more than this since the last packing, they pack again without waiting
+  var HOLD_IN = 1.9; // after that pause, a large change can pack before the picture finishes gliding
   var HOLD_OUT = 0.55;
   var GLIDE = { step: 18, wheel: 30, pinch: 48 }; // how briskly the picture catches up with the zoom asked for
   var FIT_COUNT = 5; // with a location, the map opens wide enough to hold this many places
@@ -473,7 +473,7 @@
       drawKm: BROWSE_KM, // the zoom the picture is at; it glides towards state.viewKm
       layoutKm: BROWSE_KM, // the zoom the bubbles were last packed for
     };
-    // Without motion the map simply redraws at each zoom level.
+    // With reduced motion, the picture follows the input immediately and the bubbles settle in one redraw.
     var MOTION = !!win.matchMedia && !win.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     function el(tag, cls, text) {
@@ -613,7 +613,8 @@
     /* ---------- map ---------- */
 
     // The drawing is kept in layers, bottom to top, so each can be redrawn without disturbing the others.
-    var backLayer = svgEl("g", { class: "nb-back" });
+    // Let the SVG receive touches while its decorative rings are being redrawn.
+    var backLayer = svgEl("g", { class: "nb-back", "pointer-events": "none" });
     var ghostLayer = svgEl("g", { class: "nb-ghosts", "aria-hidden": "true" });
     var markLayer = svgEl("g", { class: "nb-marks" });
     var centreLayer = svgEl("g", { class: "nb-centre", "aria-hidden": "true" });
@@ -648,6 +649,7 @@
     /* Draws the whole map afresh at the zoom asked for, with nothing in motion. */
     function renderMap() {
       var focusedId = focusedPin();
+      pinch = null; // a full redraw replaces any pins under the fingers
       view.half = viewHalf();
       view.drawKm = state.viewKm;
       glide.v = 0;
@@ -1157,7 +1159,8 @@
     // Then, once the zoom has rested, the bubbles are packed for the new scale and ease over to it.
     var glide = { v: 0, rate: 0 }; // speed of the picture's zoom, and how hard it is pulled to the zoom asked for
     var ease = { from: null }; // when the bubbles last set off for new places
-    var motion = { frame: 0, last: null, touched: false, zoomedAt: 0 };
+    var motion = { frame: 0, last: null, touched: false, inputAt: 0, zoomedAt: 0 };
+    var pinch = null;
     var nextFrame =
       win.requestAnimationFrame ||
       function (fn) {
@@ -1170,14 +1173,10 @@
       if (next === state.viewKm) return;
       var lost = doc.activeElement;
       state.viewKm = next;
-      if (MOTION) {
-        glide.rate = rate || 0;
-        motion.touched = true;
-        renderZoom();
-        wake();
-      } else {
-        renderMap();
-      }
+      glide.rate = MOTION ? rate || 0 : 0;
+      motion.touched = true;
+      renderZoom();
+      wake();
       // A button that has just reached its limit is disabled, which would drop the keyboard focus.
       if ((lost === zoomInBtn || lost === zoomOutBtn) && lost.disabled) zoomRange.focus();
     }
@@ -1324,40 +1323,29 @@
       motion.last = now;
 
       var moved = stepGlide(dt);
+      if (motion.touched) motion.inputAt = now;
       if (moved || motion.touched) motion.zoomedAt = now;
       motion.touched = false;
 
       var packed = false;
-      if (view.layoutKm !== state.viewKm) {
+      // A finger can stay on a pin through a pause in a pinch.
+      if (!pinch && view.layoutKm !== state.viewKm && now - motion.inputAt >= SETTLE_MS) {
         var ratio = view.layoutKm / state.viewKm;
         if (now - motion.zoomedAt >= SETTLE_MS || ratio > HOLD_IN || ratio < HOLD_OUT) {
+          if (!MOTION) {
+            renderMap();
+            motion.last = null;
+            return;
+          }
           repack(now);
           packed = true;
         }
       }
       var easing = stepEase(now);
-      var busy = moved || easing || view.layoutKm !== state.viewKm;
+      var busy = moved || easing || (!pinch && view.layoutKm !== state.viewKm);
       paint(packed || !busy);
       if (busy) wake();
       else motion.last = null;
-    }
-
-    // Without motion, wheel and pinch still fire many times a second; redraw once per frame at most.
-    var queuedKm = null;
-    var frame = 0;
-    function queueZoom(km, rate) {
-      if (MOTION) {
-        setZoom(km, rate);
-        return;
-      }
-      queuedKm = clampZoom(km, view.maxKm);
-      if (frame) return;
-      frame = nextFrame(function () {
-        frame = 0;
-        var target = queuedKm;
-        queuedKm = null;
-        if (target != null) setZoom(target);
-      });
     }
 
     /* ---------- the card for one place ---------- */
@@ -1631,13 +1619,13 @@
         event.preventDefault();
         var delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
         delta = Math.max(-100, Math.min(100, delta));
-        queueZoom((queuedKm != null ? queuedKm : state.viewKm) * Math.exp(delta * (pinching ? 0.01 : 0.004)), pinching ? GLIDE.pinch : GLIDE.wheel);
+        setZoom(state.viewKm * Math.exp(delta * (pinching ? 0.01 : 0.004)), pinching ? GLIDE.pinch : GLIDE.wheel);
       },
       { passive: false }
     );
 
     // Two fingers on a touch screen.
-    var pinch = null;
+    var gestureKm = null;
     function spread(touches) {
       var dx = touches[0].clientX - touches[1].clientX;
       var dy = touches[0].clientY - touches[1].clientY;
@@ -1646,7 +1634,12 @@
     mapEl.addEventListener(
       "touchstart",
       function (event) {
-        pinch = event.touches && event.touches.length === 2 && !inCard(event) ? { gap: spread(event.touches), km: state.viewKm } : null;
+        if (event.touches && event.touches.length === 2 && !inCard(event)) {
+          pinch = { gap: spread(event.touches), km: state.viewKm };
+          gestureKm = null;
+        } else {
+          finishPinch();
+        }
       },
       { passive: true }
     );
@@ -1656,25 +1649,28 @@
         if (!pinch || !event.touches || event.touches.length !== 2) return;
         event.preventDefault();
         var gap = spread(event.touches);
-        if (gap > 0 && pinch.gap > 0) queueZoom((pinch.km * pinch.gap) / gap);
+        if (gap > 0 && pinch.gap > 0) setZoom((pinch.km * pinch.gap) / gap);
       },
       { passive: false }
     );
-    function endPinch(event) {
-      if (!event.touches || event.touches.length < 2) pinch = null;
+    function finishPinch() {
+      if (!pinch) return;
+      pinch = null;
+      if (view.layoutKm !== state.viewKm) wake();
     }
-    mapEl.addEventListener("touchend", endPinch);
-    mapEl.addEventListener("touchcancel", endPinch);
+    mapEl.addEventListener("touchend", function (event) {
+      if (!event.touches || event.touches.length < 2) finishPinch();
+    });
+    mapEl.addEventListener("touchcancel", finishPinch);
 
-    // Safari reports a trackpad pinch as a gesture of its own, with the scale so far.
-    var gestureKm = null;
+    // Safari gestures can drive trackpad zoom. On touch screens the touch events drive it.
     mapEl.addEventListener("gesturestart", function (event) {
       event.preventDefault();
-      gestureKm = state.viewKm;
+      gestureKm = pinch ? null : state.viewKm;
     });
     mapEl.addEventListener("gesturechange", function (event) {
       event.preventDefault();
-      if (gestureKm != null && event.scale > 0) queueZoom(gestureKm / event.scale);
+      if (gestureKm != null && event.scale > 0) setZoom(gestureKm / event.scale);
     });
     mapEl.addEventListener("gestureend", function () {
       gestureKm = null;
