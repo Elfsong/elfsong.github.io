@@ -49,6 +49,17 @@ table.table a {
   }
 }
 
+// News links: a quieter tone of the theme colour, half of it drawn towards
+// the text colour and a little grey, so a long run of titles does not shout.
+// Hover brings the full theme colour back.
+.news table.table a {
+  color: color-mix(in srgb, var(--global-theme-color) 50%, color-mix(in srgb, var(--global-text-color) 60%, var(--global-text-color-light)));
+
+  &:hover {
+    color: var(--global-theme-color);
+  }
+}
+
 .table-dark {
   background-color: transparent;
   &.table-bordered {
