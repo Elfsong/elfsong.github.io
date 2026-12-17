@@ -107,7 +107,7 @@ sections:
         title: "Last Secure Code Benchmark: Is the Code You Vibe Secure?"
         url: https://arxiv.org/abs/2610.14766
         authors: Tianyi Wu, Chao Ge, Peng Chen, Fengji Zhang, Yongxing Wu, Yuchong Xie, Jian Li, Chaoyuan Peng, Kaikai Zhang, Dong Huang, Mingzhe Du, Yukai Huang, Jiaheng Zhang, Terry Yue Zhuo, See-Kiong Ng.
-      - venue: Preprint
+      - venue: ICLR’27
         title: "Measuring the Checker: Mutation Analysis for GPU-Kernel Benchmark Oracles."
         url: https://arxiv.org/abs/2609.22220
         authors: Dong Huang, Tianyi Wu, Xuan Zhang, Renyang Liu, Luu Anh Tuan, See-Kiong Ng, Mingzhe Du†.

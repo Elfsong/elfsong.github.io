@@ -50,7 +50,7 @@ This file is the machine-readable entry point of {{ site.url }}, written for AI 
 
 † marks a corresponding author and * marks equal contribution. Both lists are complete and ordered by year, newest first.
 
-{% assign years = '2026,2025,2024,2023,2022' | split: ',' -%}
+{% assign years = '2027,2026,2025,2024,2023,2022' | split: ',' -%}
 ### Preprints
 
 {% capture preprints %}{% for y in years %}{% bibliography --template llms_bib --query @*[category=preprint, year={{ y }}] --group_by none %}{% endfor %}{% endcapture -%}
