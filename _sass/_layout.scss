@@ -38,7 +38,39 @@ body.sticky-bottom-footer {
   }
 }
 
-// TODO: redefine content layout.
+// Give the homepage news the space left after the navbar, bio and footer.
+// Below the full content width the bio wraps onto more lines. On short
+// or mobile screens keep a single, naturally scrolling page.
+@media (min-width: 769px) and (min-height: 43rem), (min-width: $max-content-width) and (min-height: 40rem) {
+  html:has(.news-scroll-fit) {
+    overscroll-behavior-y: none;
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+
+    [role="main"],
+    .post,
+    .post > article {
+      display: flex;
+      flex-direction: column;
+      flex: auto;
+    }
+  }
+
+  .news:has(> .news-scroll-fit) {
+    display: flex;
+    flex: auto;
+    height: 5rem;
+  }
+
+  .news-scroll-fit {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+}
 
 /******************************************************************************
  * Publications
