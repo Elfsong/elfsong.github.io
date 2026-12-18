@@ -40,6 +40,6 @@ _styles: >
   {% include figure.liquid loading="eager" path="assets/img/food.jpg" sizes="(min-width: 1000px) 970px, 95vw" alt="A table of lamb dishes, skewers and spiced flatbread" %}
 </div>
 
-<p class="food-motto" lang="zh-Hans">「附近」的半径，取决于这一口有多香。</p>
+<p class="food-motto" lang="zh-Hans">四方食事 不过一碗人间烟火</p>
 
 {% include food-nearby.liquid embedded=true %}
