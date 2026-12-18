@@ -1,0 +1,823 @@
+<style>
+  .nb {
+    --nb-food: #c2410c;
+    --nb-coffee: #0f766e;
+    --nb-accent: var(--nb-food);
+    --nb-accent-ink: #ffffff;
+    --nb-map-bg: color-mix(in srgb, var(--global-text-color) 4%, var(--global-bg-color));
+    --nb-walk: #6f9080;
+    --nb-transit: #7189a8;
+    --nb-taxi: #a89172;
+    --nb-tint: 13%;
+  }
+  html[data-theme="dark"] .nb {
+    --nb-food: #ff9466;
+    --nb-coffee: #5eead4;
+    --nb-accent-ink: #1c1c1d;
+    --nb-walk: #8fb3a1;
+    --nb-transit: #93aacb;
+    --nb-taxi: #c9b08d;
+    --nb-tint: 16%;
+  }
+  .nb [data-band="walk"] {
+    --nb-band: var(--nb-walk);
+  }
+  .nb [data-band="transit"] {
+    --nb-band: var(--nb-transit);
+  }
+  .nb [data-band="taxi"] {
+    --nb-band: var(--nb-taxi);
+  }
+  .nb [data-cat="food"] {
+    --nb-accent: var(--nb-food);
+  }
+  .nb [data-cat="coffee"] {
+    --nb-accent: var(--nb-coffee);
+  }
+  html.nb-fixed,
+  html.nb-fixed body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  .nb-embedded {
+    margin-top: clamp(1rem, 2.5vw, 1.75rem);
+    scroll-margin-top: 5rem;
+  }
+  .nb-title {
+    margin: 0;
+    font-family: "Roboto Slab", Georgia, serif;
+    font-size: clamp(1.15rem, 3vw, 1.5rem);
+    font-weight: 400;
+    line-height: 1.25;
+  }
+  .nb-top {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 0.7rem;
+  }
+  .nb-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1.25rem;
+  }
+  .nb-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 1.4rem;
+  }
+  .nb-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    margin-left: auto;
+  }
+  .nb-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .nb-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--global-text-color-light);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+  .nb-back:hover,
+  .nb-back:focus-visible {
+    color: var(--global-theme-color);
+    text-decoration: none;
+  }
+  .nb-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 1.4rem;
+  }
+  .nb-key {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0.2rem 0;
+    border: 0;
+    background: none;
+    font-family: "Roboto Slab", Georgia, serif;
+    font-weight: 400;
+    font-size: 1.02rem;
+    line-height: 1.3;
+    color: var(--global-text-color);
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+  .nb-key[hidden] {
+    display: none;
+  }
+  .nb-swatch {
+    flex: 0 0 auto;
+    width: 0.85rem;
+    height: 0.85rem;
+    border: 2px solid var(--nb-accent);
+    border-radius: 50%;
+    background: var(--nb-accent);
+  }
+  .nb-key[data-cat="coffee"] .nb-swatch {
+    border-radius: 3px;
+  }
+  .nb-key[aria-pressed="false"] {
+    --nb-muted: color-mix(in srgb, var(--nb-accent) 45%, var(--global-text-color-light));
+    color: var(--nb-muted);
+  }
+  .nb-key[aria-pressed="false"] .nb-swatch {
+    border-color: var(--nb-muted);
+    background: none;
+  }
+  .nb-key:hover {
+    color: var(--nb-accent);
+  }
+  .nb-key:focus-visible,
+  .nb-locate:focus-visible,
+  .nb-zoom button:focus-visible,
+  .nb-zoom input:focus-visible,
+  .nb-tier:focus-visible,
+  .nb-card-close:focus-visible,
+  .nb-card-back:focus-visible,
+  .nb-group-row:focus-visible,
+  .nb-link:focus-visible {
+    outline: 2px solid var(--nb-accent);
+    outline-offset: 3px;
+  }
+  .nb-tier:focus-visible {
+    outline-color: var(--global-text-color);
+  }
+  .nb-count {
+    margin-left: -0.2rem;
+    font-family: Roboto, system-ui, sans-serif;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--global-text-color-light);
+  }
+  .nb-locate {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.32rem 0.75rem;
+    border: 1px solid var(--global-text-color-light);
+    border-radius: 999px;
+    background: none;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--global-text-color);
+    cursor: pointer;
+    transition:
+      color 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .nb-locate:hover:not(:disabled) {
+    color: var(--nb-accent);
+    border-color: var(--nb-accent);
+  }
+  .nb-locate:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .nb-tiers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .nb-tiers[hidden] {
+    display: none;
+  }
+  .nb-tier {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.32rem 0.75rem 0.32rem 0.6rem;
+    border: 1px solid var(--global-divider-color);
+    border-radius: 999px;
+    background: none;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    color: var(--global-text-color);
+    cursor: pointer;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .nb-tier-ring {
+    flex: 0 0 auto;
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 1.5px solid var(--nb-band);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--nb-band) 30%, var(--global-bg-color));
+  }
+  .nb-tier:hover,
+  .nb-tier[aria-pressed="true"] {
+    border-color: var(--nb-band);
+  }
+  .nb-tier[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--nb-band) 18%, var(--global-bg-color));
+  }
+  .nb-map {
+    position: relative;
+    height: calc(100vh - 17rem);
+    height: calc(100dvh - 17rem);
+    min-height: 16rem;
+    overflow: hidden;
+    border: 1px solid var(--global-divider-color);
+    border-radius: 14px;
+    background: var(--nb-map-bg);
+  }
+  html.nb-fixed .nb-map {
+    min-height: 0;
+    touch-action: none;
+  }
+  .nb-embedded .nb-map {
+    height: clamp(24rem, 60vh, 38rem);
+    height: clamp(24rem, 60svh, 38rem);
+    touch-action: pan-y;
+  }
+  .nb-notes {
+    position: absolute;
+    left: 0.6rem;
+    bottom: 0.6rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+    max-width: calc(100% - 13.5rem);
+    pointer-events: none;
+  }
+  .nb-tally,
+  .nb-notice {
+    text-wrap: balance;
+    margin: 0;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--nb-map-bg) 88%, transparent);
+    font-size: 0.78rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    color: var(--global-text-color-light);
+  }
+  .nb-notice {
+    color: var(--global-text-color);
+  }
+  .nb-notice[hidden] {
+    display: none;
+  }
+  .nb-map svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    font-family: Roboto, system-ui, sans-serif;
+    user-select: none;
+  }
+  .nb-zone {
+    fill: color-mix(in srgb, var(--nb-band) var(--nb-tint), var(--nb-map-bg));
+  }
+  .nb-zone-edge {
+    fill: none;
+    stroke: var(--nb-band);
+    stroke-width: 1;
+  }
+  .nb-arc {
+    fill: none;
+    stroke: none;
+  }
+  .nb-axis {
+    stroke: var(--global-text-color-light);
+    stroke-width: 0.5;
+    opacity: 0.2;
+  }
+  .nb-ring {
+    fill: none;
+    stroke: var(--global-text-color-light);
+    stroke-width: 0.75;
+    stroke-dasharray: 1.5 4;
+    opacity: 0.6;
+  }
+  .nb-you-label,
+  .nb-active-label {
+    paint-order: stroke;
+    stroke: var(--nb-map-bg);
+    stroke-linejoin: round;
+  }
+  .nb-ring-label,
+  .nb-ring-halo,
+  .nb-zone-label,
+  .nb-zone-halo {
+    font-size: 9.5px;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+  .nb-ring-label,
+  .nb-ring-halo {
+    letter-spacing: 0.02em;
+  }
+  .nb-zone-label,
+  .nb-zone-halo {
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .nb-ring-label {
+    fill: var(--global-text-color-light);
+  }
+  .nb-zone-label {
+    fill: color-mix(in srgb, var(--nb-band) 68%, var(--global-text-color));
+  }
+  /* the outline behind a ring's wording, drawn as its own copy so no letter's outline covers its neighbour */
+  .nb-ring-halo,
+  .nb-zone-halo {
+    fill: var(--nb-map-bg);
+    stroke: var(--nb-map-bg);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+  .nb-north path {
+    fill: var(--global-text-color-light);
+  }
+  .nb-north text {
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-anchor: middle;
+    fill: var(--global-text-color-light);
+  }
+  .nb-centre {
+    pointer-events: none;
+  }
+  .nb-cross {
+    fill: none;
+    stroke: var(--global-text-color-light);
+    stroke-width: 1.25;
+    stroke-linecap: round;
+  }
+  .nb-you {
+    fill: var(--global-theme-color);
+    stroke: var(--nb-map-bg);
+    stroke-width: 2;
+  }
+  .nb-pulse {
+    fill: var(--global-theme-color);
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: nb-pulse 2.4s ease-out infinite;
+  }
+  @keyframes nb-pulse {
+    0% {
+      transform: scale(0.4);
+      opacity: 0.35;
+    }
+    100% {
+      transform: scale(1.3);
+      opacity: 0;
+    }
+  }
+  .nb-you-label {
+    font-size: 9.5px;
+    font-weight: 500;
+    text-anchor: middle;
+    fill: var(--global-theme-color);
+    stroke-width: 4px;
+    pointer-events: none;
+  }
+  .nb-pin {
+    cursor: pointer;
+    outline: none;
+  }
+  .nb-far,
+  .nb-ghosts {
+    pointer-events: none;
+  }
+  .nb-pin-hit {
+    fill: transparent;
+  }
+  .nb-pin-dot {
+    fill: var(--nb-accent);
+    stroke: var(--nb-map-bg);
+    stroke-width: 1.5;
+  }
+  .nb-pin-no {
+    font-size: 9px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-anchor: middle;
+    dominant-baseline: central;
+    fill: var(--nb-accent-ink);
+    pointer-events: none;
+  }
+  .nb-pin:hover .nb-pin-dot,
+  .nb-pin.is-active .nb-pin-dot,
+  .nb-pin:focus-visible .nb-pin-dot {
+    stroke: var(--global-text-color);
+  }
+  .nb-pin.is-active .nb-pin-dot,
+  .nb-pin:focus-visible .nb-pin-dot {
+    stroke-width: 2.5;
+  }
+  .nb-active {
+    pointer-events: none;
+  }
+  .nb-active-halo {
+    fill: var(--nb-accent);
+    opacity: 0.25;
+  }
+  .nb-active-label {
+    font-size: 11px;
+    font-weight: 500;
+    fill: var(--global-text-color);
+    stroke-width: 5px;
+  }
+  .nb-zoom {
+    position: absolute;
+    right: 0.6rem;
+    bottom: 0.6rem;
+    display: flex;
+    align-items: center;
+    padding: 0 0.2rem;
+    border: 1px solid var(--global-text-color-light);
+    border-radius: 999px;
+    background: var(--global-bg-color);
+  }
+  .nb-zoom button {
+    width: 2.1rem;
+    height: 2.1rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    font-size: 1.15rem;
+    line-height: 1;
+    color: var(--global-text-color);
+    cursor: pointer;
+  }
+  .nb-zoom button:hover:not(:disabled) {
+    color: var(--nb-accent);
+  }
+  .nb-zoom button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .nb-zoom input {
+    width: 6.5rem;
+    margin: 0;
+    accent-color: var(--global-text-color-light);
+    cursor: pointer;
+  }
+  .nb-zoom button:focus-visible,
+  .nb-zoom input:focus-visible {
+    outline-offset: -3px;
+  }
+  .nb-card {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 1;
+    box-sizing: border-box;
+    width: min(21rem, calc(100% - 1.5rem));
+    max-height: calc(100% - 1.5rem);
+    padding: 1rem 1.1rem 1.1rem;
+    overflow: auto;
+    border: 1px solid var(--global-divider-color);
+    border-radius: 12px;
+    background: var(--global-bg-color);
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.1);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--global-text-color);
+  }
+  .nb-card[hidden] {
+    display: none;
+  }
+  .nb-card:focus {
+    outline: none;
+  }
+  .nb-card p {
+    margin: 0 0 0.6rem;
+  }
+  .nb-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.35rem;
+  }
+  .nb-card-list {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--nb-accent);
+  }
+  .nb-card-list .nb-swatch {
+    width: 0.6rem;
+    height: 0.6rem;
+  }
+  .nb-card[data-cat="coffee"] .nb-swatch {
+    border-radius: 2px;
+  }
+  .nb-card-close {
+    flex: 0 0 auto;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: -0.25rem -0.35rem 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    font-size: 0.95rem;
+    line-height: 1;
+    color: var(--global-text-color-light);
+    cursor: pointer;
+  }
+  .nb-card-close:hover {
+    color: var(--nb-accent);
+  }
+  .nb-card-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.45rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--global-text-color-light);
+    cursor: pointer;
+  }
+  .nb-card-back:hover {
+    color: var(--nb-accent);
+  }
+  .nb-group {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .nb-group-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.45rem 0;
+    border: 0;
+    border-top: 1px solid var(--global-divider-color);
+    background: none;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    text-align: left;
+    color: var(--global-text-color);
+    cursor: pointer;
+  }
+  .nb-group-row:hover .nb-group-name {
+    color: var(--nb-accent);
+  }
+  .nb-group-name {
+    overflow-wrap: anywhere;
+  }
+  .nb-group-km {
+    flex: 0 0 auto;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--global-text-color-light);
+  }
+  .nb-card-name {
+    margin: 0 0 0.2rem;
+    font-family: "Roboto Slab", Georgia, serif;
+    font-weight: 400;
+    font-size: 1.25rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    color: var(--global-text-color);
+  }
+  .nb-card .nb-tags {
+    font-size: 0.85rem;
+    color: var(--global-text-color-light);
+  }
+  .nb-card .nb-card-dist {
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .nb-note {
+    padding-left: 0.8rem;
+    border-left: 2px solid var(--nb-accent);
+    font-style: italic;
+  }
+  .nb-facts {
+    font-size: 0.85rem;
+    color: var(--global-text-color-light);
+  }
+  .nb-flag {
+    font-size: 0.85rem;
+    color: var(--nb-accent);
+  }
+  .nb-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 0.15rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--global-text-color);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+  .nb-link:hover {
+    color: var(--nb-accent);
+    text-decoration: none;
+  }
+  .nb-nojs {
+    margin: 0;
+    padding: 0.5rem 0 1rem;
+    font-size: 0.95rem;
+    color: var(--global-text-color-light);
+  }
+  .nb-tier-more {
+    white-space: pre;
+  }
+  .nb-locate[aria-busy="true"] i {
+    animation: nb-turn 1.1s linear infinite;
+  }
+  @keyframes nb-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  /* Too narrow for everything on one row: the ranges keep their names only, and the location button its icon. */
+  @media (max-width: 1199.98px) {
+    .nb-tier-more {
+      display: none;
+    }
+    .nb-locate {
+      position: relative;
+      justify-content: center;
+      width: 2rem;
+      height: 2rem;
+      padding: 0;
+      font-size: 0.9rem;
+    }
+    .nb-locate span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  @media (max-width: 575.98px) {
+    .nb-row {
+      gap: 0.4rem 0.5rem;
+    }
+    .nb-left {
+      gap: 0.2rem 0.9rem;
+    }
+    .nb-keys {
+      gap: 0.1rem 0.9rem;
+    }
+    .nb .nb-key {
+      gap: 0.45rem;
+      font-size: 0.9rem;
+    }
+    .nb-locate {
+      width: 1.85rem;
+      height: 1.85rem;
+    }
+  }
+  @media (max-width: 767.98px) {
+    .nb-key {
+      font-size: 0.95rem;
+    }
+    .nb-tier {
+      padding: 0.26rem 0.6rem 0.26rem 0.5rem;
+      font-size: 0.74rem;
+    }
+    .nb-card {
+      top: 0.5rem;
+      left: 0.5rem;
+      width: calc(100% - 1rem);
+      max-height: calc(100% - 4.4rem);
+    }
+    .nb-notes {
+      bottom: 3.3rem;
+      max-width: calc(100% - 1.2rem);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nb-pulse {
+      animation: none;
+      opacity: 0.18;
+    }
+    .nb-locate[aria-busy="true"] i {
+      animation: none;
+    }
+    .nb-back,
+    .nb-key,
+    .nb-locate,
+    .nb-tier,
+    .nb-link {
+      transition: none;
+    }
+  }
+</style>
+
+<div class="nb{% if include.embedded %} nb-embedded{% endif %}" id="nearby">
+  <div class="nb-top" id="nb-top">
+    <div class="nb-row">
+      <div class="nb-left">
+        {% if include.embedded %}
+          <h1 class="nb-title">Nearby</h1>
+        {% else %}
+          <h1 class="nb-sr">Nearby</h1>
+          <a class="nb-back" href="{{ '/projects/food/' | relative_url }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Food</span></a>
+        {% endif %}
+        <div class="nb-keys" role="group" aria-label="Place categories">
+          <button type="button" class="nb-key" data-cat="food" aria-pressed="true">
+            <span class="nb-swatch" aria-hidden="true"></span>
+            <span class="nb-key-name">{% unless include.embedded %}Good {% endunless %}Food</span>
+            <span class="nb-count"></span>
+          </button>
+          <button type="button" class="nb-key" data-cat="coffee" aria-pressed="true">
+            <span class="nb-swatch" aria-hidden="true"></span>
+            <span class="nb-key-name">{% unless include.embedded %}Good {% endunless %}Coffee</span>
+            <span class="nb-count"></span>
+          </button>
+        </div>
+      </div>
+      <div class="nb-right">
+        <div class="nb-tiers" id="nb-tiers" role="group" aria-label="Zoom to a travel range" hidden></div>
+        <button type="button" class="nb-locate" id="nb-locate">
+          <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i><span>Use my location</span>
+        </button>
+      </div>
+    </div>
+    <p class="nb-sr" id="nb-status" role="status"></p>
+  </div>
+
+  <noscript>
+    <style>
+      .nb-keys,
+      .nb-locate,
+      .nb-map {
+        display: none;
+      }
+    </style>
+    <p class="nb-nojs">
+      Enable JavaScript to explore nearby restaurants and cafés.
+      {% unless include.embedded %}
+        Both lists are also on Google Maps:
+        <a href="https://www.google.com/maps/@/data=!3m1!4b1!4m3!11m2!2s1JX_FtCBNxg0J25yK-7TsV5Wc5jI!3e3" rel="noopener">Good Food</a> and
+        <a href="https://maps.app.goo.gl/hvMzCtZQwopoSAti7" rel="noopener">Good Coffee</a>.
+      {% endunless %}
+    </p>
+  </noscript>
+
+  <div class="nb-map" id="nb-map">
+    <svg id="nb-svg" viewBox="-180 -180 360 360" role="group" aria-label="Sketch map of the places, north at the top. Arrow keys move between them, nearest first."></svg>
+    <aside class="nb-card" id="nb-card" tabindex="-1" aria-label="Selected place" hidden></aside>
+    <div class="nb-notes">
+      <p class="nb-notice" id="nb-notice" hidden></p>
+      <p class="nb-tally" id="nb-tally" role="status"></p>
+    </div>
+    <div class="nb-zoom" role="group" aria-label="Zoom">
+      <button type="button" id="nb-zoom-out" aria-label="Zoom out">&minus;</button>
+      <input type="range" id="nb-zoom-range" min="0" max="100" step="1" value="50" aria-label="Zoom level">
+      <button type="button" id="nb-zoom-in" aria-label="Zoom in">+</button>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="nearby-data">
+  {{ site.data.food_places | jsonify | replace: '</', '<\/' }}
+</script>
+<script defer src="{{ '/assets/js/food-nearby.js' | relative_url | bust_file_cache }}"></script>

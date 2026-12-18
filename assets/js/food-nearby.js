@@ -35,7 +35,6 @@
   var COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
   var COMPASS_WORDS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
   var CATS = ["food", "coffee"];
-  var CAT_NAMES = { food: "Good Food", coffee: "Good Coffee" };
 
   /* ---------- geometry ---------- */
 
@@ -445,6 +444,7 @@
     var zoomOutBtn = doc.getElementById("nb-zoom-out");
     var zoomRange = doc.getElementById("nb-zoom-range");
     var keys = Array.prototype.slice.call(rootEl.querySelectorAll(".nb-key"));
+    var catNames = {};
 
     var state = {
       on: { food: true, coffee: true }, // which of the two lists are showing
@@ -949,9 +949,9 @@
         var where = view.located ? formatDistance(first.km) + " " + COMPASS_WORDS[compassIndex(first.off.x, first.off.y)] : "";
         var label;
         if (count === 1) {
-          label = first.place.name + ", " + CAT_NAMES[cat] + (where ? ", " + where : "");
+          label = first.place.name + ", " + catNames[cat] + (where ? ", " + where : "");
         } else {
-          label = count + " " + CAT_NAMES[cat] + " places close together" + (where ? ", about " + where : "");
+          label = count + " " + catNames[cat] + " places close together" + (where ? ", about " + where : "");
         }
         pin = svgEl("g", {
           class: "nb-pin" + (count > 1 ? " is-group" : ""),
@@ -1363,7 +1363,7 @@
       var swatch = el("span", "nb-swatch");
       swatch.setAttribute("aria-hidden", "true");
       list.appendChild(swatch);
-      list.appendChild(el("span", null, CAT_NAMES[cat]));
+      list.appendChild(el("span", null, catNames[cat]));
       top.appendChild(list);
       var close = el("button", "nb-card-close");
       close.type = "button";
@@ -1586,8 +1586,10 @@
     /* ---------- wiring ---------- */
 
     keys.forEach(function (key) {
+      var cat = key.getAttribute("data-cat");
+      catNames[cat] = key.querySelector(".nb-key-name").textContent;
       key.addEventListener("click", function () {
-        toggleCat(key.getAttribute("data-cat"), true);
+        toggleCat(cat, true);
       });
     });
 
@@ -1608,8 +1610,7 @@
       return !!(target && target.closest && target.closest(".nb-card"));
     }
 
-    // The page is pinned to the window, so the wheel is free to zoom the map. Ctrl or Cmd with the wheel is
-    // what a trackpad pinch sends. If the window is too short to pin the page, a plain wheel scrolls it instead.
+    // Only the pinned map takes over ordinary wheel events. A trackpad pinch zooms either map.
     mapEl.addEventListener(
       "wheel",
       function (event) {
@@ -1701,11 +1702,15 @@
       closeCard(true);
     });
 
-    /* ---------- a page that does not scroll ---------- */
+    /* ---------- map sizing ---------- */
 
-    // The map takes all the height between the rows above it and the footer, and the page is pinned in place,
-    // so every wheel turn and drag goes to the map. Measured rather than assumed, because the rows above wrap.
     function fitPage() {
+      // The embedded map follows its CSS box so the page can scroll past the photo.
+      if (rootEl.classList.contains("nb-embedded")) {
+        onResize();
+        return;
+      }
+      // The standalone map fills the space between the controls and the fixed footer.
       var root = doc.documentElement;
       var height = win.innerHeight || root.clientHeight || 0;
       var rect = mapEl.getBoundingClientRect ? mapEl.getBoundingClientRect() : null;
