@@ -111,11 +111,9 @@ table.news-table {
   }
 }
 
-// News links: near the text colour (black in light mode), with just a hint
-// of the theme purple, so a long run of titles does not shout.
-// Hover brings the full theme colour back.
+// Keep news links distinct from body text and reserve the full theme colour for hover.
 .news table.table a {
-  color: color-mix(in srgb, var(--global-theme-color) 15%, var(--global-text-color));
+  color: color-mix(in srgb, var(--global-theme-color) 35%, var(--global-text-color));
 
   &:hover {
     color: var(--global-theme-color);
