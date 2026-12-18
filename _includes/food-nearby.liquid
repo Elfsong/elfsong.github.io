@@ -238,6 +238,7 @@
     background: color-mix(in srgb, var(--nb-band) 18%, var(--global-bg-color));
   }
   .nb-map {
+    --nb-zoom-right: 0.6rem;
     position: relative;
     height: calc(100vh - 17rem);
     height: calc(100dvh - 17rem);
@@ -264,7 +265,7 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 0.3rem;
-    max-width: calc(100% - 13.5rem);
+    max-width: calc(100% - 13rem - var(--nb-zoom-right));
     pointer-events: none;
   }
   .nb-tally,
@@ -452,7 +453,7 @@
   }
   .nb-zoom {
     position: absolute;
-    right: 0.6rem;
+    right: var(--nb-zoom-right);
     bottom: 0.6rem;
     display: flex;
     align-items: center;
@@ -675,6 +676,10 @@
   }
   /* Too narrow for everything on one row: the ranges keep their names only, and the location button its icon. */
   @media (max-width: 1199.98px) {
+    /* Leave room for the site's floating back-to-top button beside the zoom controls. */
+    .nb-embedded .nb-map {
+      --nb-zoom-right: 4rem;
+    }
     .nb-tier-more {
       display: none;
     }
