@@ -23,7 +23,7 @@ _styles: >
   }
   .food-motto {
     margin: clamp(0.625rem, 1.25vw, 0.875rem) 0;
-    font-size: 0.875rem;
+    font-size: 1.125rem;
     letter-spacing: 0.1em;
     text-align: center;
     text-wrap: balance;
