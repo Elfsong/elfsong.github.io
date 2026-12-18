@@ -49,7 +49,6 @@ table.table a {
   }
 }
 
-// Stack each announcement under its date on narrow screens.
 table.news-table {
   th {
     width: 12%;
@@ -57,6 +56,23 @@ table.news-table {
     white-space: nowrap;
   }
 
+  // Link and theme transitions must not animate the measurements below.
+  td,
+  td * {
+    transition-property: color, background-color !important;
+  }
+
+  // Balance any remaining lines and keep their height fixed while fitting.
+  td.news-fit {
+    --news-fit: 0;
+    text-wrap: balance;
+    font-size: calc(1rem - 0.04rem * var(--news-fit));
+    line-height: 1.5rem;
+    letter-spacing: calc(-0.02em * var(--news-fit));
+    word-spacing: calc(-0.04em * var(--news-fit));
+  }
+
+  // Stack each announcement under its date on narrow screens.
   @media (max-width: 768px) {
     &,
     tbody,
