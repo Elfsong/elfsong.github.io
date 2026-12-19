@@ -9,7 +9,7 @@ contact:
   - <a href="mailto:dumingzhex@gmail.com">dumingzhex@gmail.com</a>
   - <a href="https://mingzhe.space">https://mingzhe.space</a>
 address: Innovation 4.0, 3 Research Link, Singapore, 117602
-last_updated: 20 December, 2026
+last_updated: 14 November, 2026
 
 sections:
   - title: Education
@@ -78,10 +78,6 @@ sections:
         title: "Mercury: A Code Efficiency Benchmark for Code Large Language Models."
         url: https://proceedings.neurips.cc/paper_files/paper/2024/hash/1df1df43b58845650b8dada00fca9772-Abstract-Datasets_and_Benchmarks_Track.html
         authors: Mingzhe Du, Luu Anh Tuan, Bin Ji, Qian Liu, See-Kiong Ng
-      - venue: ICLR’27
-        title: "Measuring the Checker: Mutation Analysis for GPU-Kernel Benchmark Oracles."
-        url: https://arxiv.org/abs/2609.22220
-        authors: Mingzhe Du, Tianyi Wu, Xuan Zhang, Renyang Liu, Luu Anh Tuan, See-Kiong Ng, Dong Huang†.
       - venue: AAAI’27
         title: "MatReplace: A Reference-Free Benchmark for Material Replacement in Interior Scenes."
         url: https://arxiv.org/abs/2608.24107
@@ -111,6 +107,10 @@ sections:
         title: "Last Secure Code Benchmark: Is the Code You Vibe Secure?"
         url: https://arxiv.org/abs/2610.14766
         authors: Tianyi Wu, Chao Ge, Peng Chen, Fengji Zhang, Yongxing Wu, Yuchong Xie, Jian Li, Chaoyuan Peng, Kaikai Zhang, Dong Huang, Mingzhe Du, Yukai Huang, Jiaheng Zhang, Terry Yue Zhuo, See-Kiong Ng.
+      - venue: ICLR’27
+        title: "Measuring the Checker: Mutation Analysis for GPU-Kernel Benchmark Oracles."
+        url: https://arxiv.org/abs/2609.22220
+        authors: Dong Huang, Tianyi Wu, Xuan Zhang, Renyang Liu, Luu Anh Tuan, See-Kiong Ng, Mingzhe Du†.
       - venue: Preprint
         title: "Secure Code Generation via Online Reinforcement Learning with Vulnerability Reward Model."
         url: https://arxiv.org/abs/2602.07422
