@@ -75,19 +75,3 @@ layout: default
     {% endif %}
   </article>
 </div>
-
-<script>
-  document.querySelectorAll('a[data-pronunciation]').forEach((link) => {
-    let audio;
-    link.addEventListener('click', (event) => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-
-      audio ??= new Audio(link.href);
-      event.preventDefault();
-      audio.currentTime = 0;
-      audio.play().catch((error) => {
-        if (error.name !== 'AbortError') window.location.assign(link.href);
-      });
-    });
-  });
-</script>
