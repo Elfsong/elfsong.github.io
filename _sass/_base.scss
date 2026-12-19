@@ -113,7 +113,7 @@ table.news-table {
 
 // Keep news links distinct from body text and reserve the full theme colour for hover.
 .news table.table a {
-  color: color-mix(in srgb, var(--global-theme-color) 35%, var(--global-text-color));
+  color: color-mix(in srgb, var(--global-theme-color) 70%, var(--global-text-color-light));
 
   &:hover {
     color: var(--global-theme-color);
