@@ -51,7 +51,18 @@ ninja.data = [{
           handler: () => {
             window.location.href = "/cv/";
           },
-        },{id: "post-taking-inkling-2-mini-apart",
+        },{id: "post-towards-efficient-code-generation",
+      
+        title: "Towards Efficient Code Generation",
+      
+      description: "From Evaluation to Optimization at Scale",
+      section: "Posts",
+      handler: () => {
+        
+          window.location.href = "/blog/2026/towards-efficient-code-generation/";
+        
+      },
+    },{id: "post-taking-inkling-2-mini-apart",
       
         title: "Taking Inkling 2 Mini Apart",
       
@@ -4379,6 +4390,9 @@ ninja.data = [{
           description: "",
           section: "News",},{id: "news-our-paper-measuring-the-checker-mutation-analysis-for-gpu-kernel-benchmark-oracles-has-been-accepted-to-iclr-27",
           title: 'Our paper “Measuring the Checker: Mutation Analysis for GPU-Kernel Benchmark Oracles” has been...',
+          description: "",
+          section: "News",},{id: "news-i-ve-released-the-slides-for-my-new-talk-towards-efficient-code-generation",
+          title: 'I’ve released the slides for my new talk, “Towards Efficient Code Generation”.',
           description: "",
           section: "News",},{id: "projects-ntu-x-nus",
           title: 'NTU x NUS',
