@@ -134,9 +134,9 @@ Over six months, our team recorded **more than one million CPU cores of cumulati
 
 ## When is another attempt worth it?
 
-{% include talk-slide.liquid number=12 alt="Two PortBench configurations pass 251 and 250 tasks. On 74 and 153 tasks respectively, they exceed ten times the reference speed. Other questions concern workload drift, targeted testing, and optimization cost." %}
+{% include talk-slide.liquid number=12 alt="Two DragStrip configurations pass 251 and 250 tasks. On 74 and 153 tasks respectively, they exceed ten times the reference speed. Other questions concern workload drift, targeted testing, and optimization cost." %}
 
-The GPU example brings us back to the two sorting programs. In the PortBench runs shown above, Sol 6.1 passed 251 tasks and Astra 6.2 passed 250. Now count the tasks on which each beat the GPU reference by more than 10×. Sol cleared that threshold on 74 tasks and Astra on 153. A one-task lead on correctness became a **79-task deficit on speed**.
+The GPU example brings us back to the two sorting programs. In the [DragStrip]({{ '/assets/pdf/DragStrip.pdf' | relative_url }}) runs shown above, Sol 6.1 passed 251 tasks and Astra 6.2 passed 250. Now count the tasks on which each beat the GPU reference by more than 10×. Sol cleared that threshold on 74 tasks and Astra on 153. A one-task lead on correctness became a **79-task deficit on speed**.
 
 Where should an agent spend its next attempt? If the workload has changed, collecting a fresh profile may help more than generating another patch. If two implementations disagree on a rare input, finding that input may be the best use of the next run. And if a patch saves a microsecond per call, the number of calls it will serve determines how much we can afford to spend finding it.
 
