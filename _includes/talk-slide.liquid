@@ -1,0 +1,13 @@
+{% assign slide_number = include.number | prepend: '0' | slice: -2, 2 %}
+<figure class="talk-slide" id="slide-{{ include.number }}">
+  <a href="{{ page.slides_pdf | relative_url }}#page={{ include.number }}" title="Open slide {{ include.number }} in the PDF">
+    <img
+      src="{{ page.slide_dir | relative_url }}/slide-{{ slide_number }}.webp"
+      alt="Slide {{ include.number }}. {{ include.alt | escape }}"
+      width="2400"
+      height="1350"
+      class="img-fluid rounded"
+      loading="{% if include.number == 1 %}eager{% else %}lazy{% endif %}"
+    >
+  </a>
+</figure>
