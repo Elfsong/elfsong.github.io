@@ -3278,3 +3278,13 @@ coffee:
     type: "Cafe"
     address: "Westgate #02-24, 3 Gateway Drive, Singapore"
     approx: "Westgate"
+  - name: "POUT Rooftop Cafe"
+    lat: 1.287772
+    lng: 103.848245
+    type: "Cafe"
+    address: "50 South Bridge Road, #06-00 CMO Building, Singapore 058682"
+  - name: "The Coffee Code Singapore"
+    lat: 1.279849
+    lng: 103.842947
+    type: "Cafe"
+    address: "37 Neil Road, Singapore 088822"
