@@ -6,4 +6,4 @@ slug: news_yuncheng_award
 title: 2026 Yuncheng Award (云程奖)
 ---
 
-I received the [2026 Yuncheng Award (云程奖)](https://m.sohu.com/a/1119852042_129720#:~:text=%E6%9C%80%E4%BD%B3%E5%BA%94%E7%94%A8%E5%A5%96) — *Best Application Award (Special Award)* 🎉.
+I received the [2026 Yuncheng Award (云程奖)](https://www.jiqizhixin.com/articles/d8776aa3-1a29-4fb5-ad56-761ad24b95d8) — *Best Application Award (Special Award)* 🎉.
