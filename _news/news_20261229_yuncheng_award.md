@@ -1,0 +1,9 @@
+---
+layout: post
+date: 2026-12-29 09:00:00+0800
+inline: true
+slug: news_yuncheng_award
+title: 2026 Yuncheng Award (云程奖)
+---
+
+I received the **2026 Yuncheng Award (云程奖)** — *Best Application Award (Special Award)* 🎉.
