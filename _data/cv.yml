@@ -9,7 +9,7 @@ contact:
   - <a href="mailto:dumingzhex@gmail.com">dumingzhex@gmail.com</a>
   - <a href="https://mingzhe.space">https://mingzhe.space</a>
 address: Innovation 4.0, 3 Research Link, Singapore, 117602
-last_updated: 21 December, 2026
+last_updated: 29 December, 2026
 
 sections:
   - title: Education
@@ -220,6 +220,7 @@ sections:
   - title: Awards &amp; Honors
     type: bullets
     items:
+      - "<strong>2026 Yuncheng Award (云程奖)</strong> — <em>Best Application Award (Special Award).</em>"
       - "<strong>NVIDIA Academic Grant</strong>: <em>Predicting and Optimizing LLVM Compiler Pass Order in a Unified Model.</em>"
       - "<strong>Thinking Machines Lab Research Grant</strong>: <em>Scaling Reinforcement Learning for Efficient Code Generation.</em>"
       - "<strong>NVIDIA Academic Grant</strong>: <em>Scaling Laws of Reinforcement Learning for Code Efficiency Optimization.</em>"
